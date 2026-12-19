@@ -733,7 +733,7 @@ export default function ImageStudioView({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Mode Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1 p-1 bg-[#EFF1F5] rounded-lg">
@@ -775,9 +775,9 @@ export default function ImageStudioView({
 
       {/* TAB 1: DETERMINISTIC CANVAS EDITOR & MOCKUP STUDIO */}
       {tab === "editor" && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 xl:gap-7 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 xl:gap-7 items-start">
           {/* Controls */}
-          <div className="lg:col-span-4 bg-white border border-[#E4E7EC] rounded-2xl p-4 sm:p-5 space-y-4 text-[13px] shadow-sm lg:sticky lg:top-20">
+          <div className="order-2 lg:order-1 lg:col-span-4 bg-white border border-[#E4E7EC] rounded-2xl p-3 sm:p-5 space-y-4 text-[13px] shadow-sm lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
             <div className="flex items-center justify-between">
               <h2 className="text-[15px] font-semibold text-[#101828]">Réglages visuels</h2>
               <button
@@ -792,14 +792,6 @@ export default function ImageStudioView({
 
             <section className="rounded-xl border border-[#E4E7EC] bg-[#F8FAFC] p-3 space-y-3">
               <div className="flex items-center justify-between gap-2"><div><p className="text-[12px] font-semibold text-[#101828]">Mes éléments texte</p><p className="text-[11px] text-[#667085]">Ajoutez et déplacez vos textes.</p></div><button type="button" onClick={addTextLayer} className="h-9 px-3 rounded-lg bg-[#0F766E] text-white text-[12px] font-semibold">+ Ajouter</button></div>
-              {shapeLayers.length > 0 && <div className="space-y-2 border-t border-[#E4E7EC] pt-3">
-                <p className="text-[12px] font-semibold text-[#101828]">Formes et traits</p>
-                <div className="flex flex-wrap gap-2">
-                  <button type="button" onClick={() => addShapeLayer("rectangle")} className="h-8 px-2.5 rounded-lg border text-[11px]">+ Rectangle</button>
-                  <button type="button" onClick={() => addShapeLayer("circle")} className="h-8 px-2.5 rounded-lg border text-[11px]">+ Cercle</button>
-                  <button type="button" onClick={() => addShapeLayer("line")} className="h-8 px-2.5 rounded-lg border text-[11px]">+ Ligne</button>
-                </div>
-              </div>}
               <section className="rounded-lg border border-[#E4E7EC] bg-white/70 p-2.5 space-y-2">
                 <div className="flex items-center justify-between gap-2"><span className="text-[11px] font-semibold text-[#475467]">Formes et traits</span><div className="flex gap-1"><button type="button" onClick={() => addShapeLayer("rectangle")} className="h-7 px-2 rounded border text-[10px]">Rectangle</button><button type="button" onClick={() => addShapeLayer("circle")} className="h-7 px-2 rounded border text-[10px]">Cercle</button><button type="button" onClick={() => addShapeLayer("line")} className="h-7 px-2 rounded border text-[10px]">Ligne</button></div></div>
                 {shapeLayers.map((shape, index) => <div key={shape.id} className={selectedShapeLayerId === shape.id ? "rounded-lg border border-[#0F766E] p-2 space-y-2" : "rounded-lg border border-[#E4E7EC] p-2"}>
@@ -1010,7 +1002,7 @@ export default function ImageStudioView({
           </div>
 
           {/* Live Canvas Preview */}
-          <div className="lg:col-span-8 bg-[#E9EDF2] border border-[#DDE3EA] rounded-2xl p-4 sm:p-7 flex items-center justify-center min-h-[480px] shadow-inner">
+          <div className="order-1 lg:order-2 lg:col-span-8 bg-[#E9EDF2] border border-[#DDE3EA] rounded-2xl p-3 sm:p-5 lg:p-7 flex items-center justify-center min-h-[340px] sm:min-h-[480px] shadow-inner">
             <canvas
               ref={canvasRef}
               aria-label="Aperçu du visuel. Faites glisser les textes et les images pour les déplacer."
