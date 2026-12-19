@@ -3,6 +3,9 @@ import { Download, Loader2, Save, Trash2, Undo2, Upload } from "lucide-react";
 import type { StudioAsset, StudioDraftPayload, WalletState } from "../types/app";
 import { compressImageToWebp, formatShortDate, makeId } from "../lib/format";
 import { generateAiImage } from "../lib/api";
+import businessCoverTemplate from "../assets/images/cover_template_business_1797706860420.jpg";
+import digitalCoverTemplate from "../assets/images/cover_template_digital_1797706861533.jpg";
+import deskMockupTemplate from "../assets/images/mockup_desk_stage_1797706862556.jpg";
 
 interface ImageStudioViewProps {
   assets: StudioAsset[];
@@ -18,19 +21,19 @@ const TEMPLATES = [
   {
     id: "tpl_business",
     label: "Émeraude & Laiton",
-    url: "/src/assets/images/cover_template_business_1797706860420.jpg",
+    url: businessCoverTemplate,
     defaultDarkText: true,
   },
   {
     id: "tpl_digital",
     label: "Ardoise & Lumière",
-    url: "/src/assets/images/cover_template_digital_1797706861533.jpg",
+    url: digitalCoverTemplate,
     defaultDarkText: false,
   },
   {
     id: "tpl_stage",
     label: "Bureau Minimaliste",
-    url: "/src/assets/images/mockup_desk_stage_1797706862556.jpg",
+    url: deskMockupTemplate,
     defaultDarkText: true,
   },
   {
@@ -692,7 +695,7 @@ export default function ImageStudioView({
 
             <div className="space-y-1.5">
               <span className="text-[#475467] block">Arrière-plan prédéfini ou image</span>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {TEMPLATES.map((tpl) => (
                   <button
                     key={tpl.id}
@@ -703,13 +706,13 @@ export default function ImageStudioView({
                       if (tpl.color) setBgColor(tpl.color);
                       setDarkText(tpl.defaultDarkText);
                     }}
-                    className={`px-2.5 py-1.5 rounded-md border text-[12px] cursor-pointer ${
+                    className={`overflow-hidden rounded-xl border p-1.5 text-left text-[11.5px] cursor-pointer ${
                       bgUrl === tpl.url && (!tpl.color || bgColor === tpl.color)
                         ? "border-[#0F766E] bg-[#F0FDFA] text-[#0F766E] font-medium"
                         : "border-[#E4E7EC] text-[#475467] hover:text-[#101828]"
                     }`}
                   >
-                    {tpl.label}
+                    <><div className="h-16 sm:h-20 rounded-lg overflow-hidden bg-[#E7ECEA] flex items-center justify-center">{tpl.url ? <img src={tpl.url} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full" style={{ backgroundColor: tpl.color }} />}</div><span className="block px-1 pt-1.5 pb-0.5 font-medium truncate">{tpl.label}</span></>
                   </button>
                 ))}
                 <label className="px-2.5 py-1.5 rounded-md border border-dashed border-[#D0D5DD] text-[12px] text-[#475467] hover:text-[#101828] inline-flex items-center gap-1 cursor-pointer">
