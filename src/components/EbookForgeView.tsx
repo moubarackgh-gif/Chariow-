@@ -194,7 +194,10 @@ export default function EbookForgeView({
   return (
     <div className="space-y-6">
       <ContentImportPanel mode="ebook" onImport={({ chapters }, strategy) => {
-        if (!currentBook) return;
+        if (!currentBook) {
+          const book: EbookProject = { id: makeId("eb"), title: "Mon ebook importé", subtitle: "", author: authorDefault, theme: "emerald", priceXof: 3000, chariowUrl: "", backCover: "", chapters, updatedAt: new Date().toISOString().slice(0, 10) };
+          onChangeEbooks([book, ...ebooks]); setSelectedId(book.id); setActiveChapterId(chapters[0]?.id ?? ""); return;
+        }
         const nextChapters = strategy === "replace" ? chapters : [...currentBook.chapters, ...chapters];
         updateBook(currentBook.id, { chapters: nextChapters });
         setActiveChapterId(chapters[0]?.id ?? nextChapters[0]?.id ?? "");
