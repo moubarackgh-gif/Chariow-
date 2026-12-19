@@ -4,6 +4,7 @@ import type { CourseProject, WalletState } from "../types/app";
 import { formatXof, makeId } from "../lib/format";
 import { exportCourseSyllabusPdf } from "../lib/pdf";
 import { generateAiText } from "../lib/api";
+import ContentImportPanel from "./ContentImportPanel";
 
 interface CourseBuilderViewProps {
   courses: CourseProject[];
@@ -230,6 +231,11 @@ export default function CourseBuilderView({
 
   return (
     <div className="space-y-6">
+      <ContentImportPanel mode="course" onImport={({ modules }, strategy) => {
+        if (!currentCourse) return;
+        const nextModules = strategy === "replace" ? modules : [...currentCourse.modules, ...modules];
+        updateCourse(currentCourse.id, { modules: nextModules });
+      }} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
           {courses.map((course) => (
