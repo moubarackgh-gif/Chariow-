@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, FileText, ListChecks, Sparkles, X } from "lucide-react";
+import { ArrowDown, ArrowUp, FileText, ListChecks, Sparkles, Upload, X } from "lucide-react";
 import type { CourseModule, EbookChapter } from "../types/app";
 import { parseImportedContent, type ImportMode } from "../lib/content-import";
 
@@ -60,7 +60,10 @@ export default function ContentImportPanel({ mode, onImport }: ContentImportPane
       <textarea value={source} onChange={(event) => { setSource(event.target.value); setParsed(null); }} rows={5} placeholder={mode === "ebook" ? "Collez votre ebook avec ses titres de chapitres..." : "Collez votre formation avec ses titres de modules et de leçons..."} className="w-full rounded-xl border border-[#C8DAD6] bg-white p-3 text-[13px] leading-relaxed text-[#172D2A] focus:border-[#0F766E]" />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-[11.5px] text-[#66817B]">{source.trim() ? source.trim().split(/\s+/).length.toLocaleString("fr-FR") + " mots détectés" : "Texte conservé tel quel · aucune réécriture"}</span>
-        <button type="button" onClick={handleAnalyze} className="h-9 px-4 rounded-lg bg-[#0F766E] hover:bg-[#0B625B] text-white text-[12.5px] font-semibold inline-flex items-center gap-2"><Sparkles className="w-4 h-4" /> Analyser la structure</button>
+        <div className="flex items-center gap-2">
+          <label className="h-9 px-3 rounded-lg border border-[#C8DAD6] bg-white text-[#45635D] text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer"><Upload className="w-3.5 h-3.5" /> Importer TXT / MD<input type="file" accept=".txt,.md,.markdown,text/plain,text/markdown" className="hidden" onChange={async (event) => { const file = event.target.files?.[0]; if (file) { setSource(await file.text()); setParsed(null); setError(""); } event.target.value = ""; }} /></label>
+          <button type="button" onClick={handleAnalyze} className="h-9 px-4 rounded-lg bg-[#0F766E] hover:bg-[#0B625B] text-white text-[12.5px] font-semibold inline-flex items-center gap-2"><Sparkles className="w-4 h-4" /> Analyser</button>
+        </div>
       </div>
       {error && <p className="text-[12px] text-red-700">{error}</p>}
       {parsed && <div className="rounded-xl border border-[#D8E8E3] bg-white p-3 sm:p-4 space-y-3">
@@ -76,6 +79,7 @@ export default function ContentImportPanel({ mode, onImport }: ContentImportPane
             {module.lessons.map((lesson, lessonIndex) => <div key={lesson.id} className="ml-2 border-l-2 border-[#CFE7E0] pl-3 py-1 space-y-1.5"><p className="text-[10px] font-semibold text-[#71817E]">LEÇON {lessonIndex + 1}</p><input value={lesson.title} onChange={(event) => updateLesson(module.id, lesson.id, { title: event.target.value })} className="w-full rounded-lg border border-[#E2EAE7] px-2.5 py-2 text-[11.5px] font-medium" aria-label="Titre de la leçon" /><textarea rows={2} value={lesson.script} onChange={(event) => updateLesson(module.id, lesson.id, { script: event.target.value })} className="w-full rounded-lg border border-[#E2EAE7] bg-white p-2 text-[11px] leading-relaxed" aria-label="Contenu de la leçon" /></div>)}
           </div>)}
         </div>
+        {strategy === "replace" && <p className="text-[11.5px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-2">Attention : les chapitres ou modules actuels seront remplacés.</p>}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-[#E8EFED] pt-3">
           <div className="flex gap-2 text-[12px]"><button type="button" onClick={() => setStrategy("append")} className={`px-3 py-2 rounded-lg border ${strategy === "append" ? "border-[#0F766E] bg-[#EAF7F3] text-[#0F766E] font-semibold" : "border-[#E4E7EC] text-[#667085]"}`}>Ajouter à l’existant</button><button type="button" onClick={() => setStrategy("replace")} className={`px-3 py-2 rounded-lg border ${strategy === "replace" ? "border-[#0F766E] bg-[#EAF7F3] text-[#0F766E] font-semibold" : "border-[#E4E7EC] text-[#667085]"}`}>Remplacer</button></div>
           <button type="button" onClick={() => { onImport(parsed, strategy); setSource(""); setParsed(null); }} className="h-10 px-4 rounded-lg bg-[#102A2A] text-white text-[12.5px] font-semibold">Confirmer l’importation</button>
