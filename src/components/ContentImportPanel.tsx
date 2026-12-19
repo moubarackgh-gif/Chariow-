@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { FileText, ListChecks, Sparkles, X } from "lucide-react";
+import { ArrowDown, ArrowUp, FileText, ListChecks, Sparkles, X } from "lucide-react";
 import type { CourseModule, EbookChapter } from "../types/app";
 import { parseImportedContent, type ImportMode } from "../lib/content-import";
 
@@ -21,6 +21,32 @@ export default function ContentImportPanel({ mode, onImport }: ContentImportPane
     setParsed({ chapters: result.chapters, modules: result.modules });
     setError("");
   };
+  const moveChapter = (index: number, direction: -1 | 1) => {
+    if (!parsed) return;
+    const next = [...parsed.chapters]; const target = index + direction;
+    if (target < 0 || target >= next.length) return;
+    [next[index], next[target]] = [next[target], next[index]];
+    setParsed({ ...parsed, chapters: next });
+  };
+  const updateChapter = (id: string, patch: Partial<EbookChapter>) => {
+    if (!parsed) return;
+    setParsed({ ...parsed, chapters: parsed.chapters.map((chapter) => chapter.id === id ? { ...chapter, ...patch } : chapter) });
+  };
+  const updateModule = (moduleId: string, patch: Partial<CourseModule>) => {
+    if (!parsed) return;
+    setParsed({ ...parsed, modules: parsed.modules.map((module) => module.id === moduleId ? { ...module, ...patch } : module) });
+  };
+  const updateLesson = (moduleId: string, lessonId: string, patch: { title?: string; script?: string }) => {
+    if (!parsed) return;
+    setParsed({ ...parsed, modules: parsed.modules.map((module) => module.id === moduleId ? { ...module, lessons: module.lessons.map((lesson) => lesson.id === lessonId ? { ...lesson, ...patch } : lesson) } : module) });
+  };
+  const moveModule = (index: number, direction: -1 | 1) => {
+    if (!parsed) return;
+    const next = [...parsed.modules]; const target = index + direction;
+    if (target < 0 || target >= next.length) return;
+    [next[index], next[target]] = [next[target], next[index]];
+    setParsed({ ...parsed, modules: next });
+  };
 
   return (
     <section className="rounded-2xl border border-[#B9DCD5] bg-[#F4FBF9] p-4 sm:p-5 space-y-4">
@@ -38,9 +64,17 @@ export default function ContentImportPanel({ mode, onImport }: ContentImportPane
       </div>
       {error && <p className="text-[12px] text-red-700">{error}</p>}
       {parsed && <div className="rounded-xl border border-[#D8E8E3] bg-white p-3 sm:p-4 space-y-3">
-        <div className="flex items-center gap-2 text-[#0F766E]"><ListChecks className="w-4 h-4" /><p className="text-[13px] font-semibold">Aperçu avant import : {mode === "ebook" ? parsed.chapters.length + " chapitres" : parsed.modules.length + " modules · " + preview + " leçons"}</p></div>
-        <div className="max-h-52 overflow-y-auto space-y-2">
-          {mode === "ebook" ? parsed.chapters.map((chapter, index) => <div key={chapter.id} className="rounded-lg bg-[#F7FAF9] px-3 py-2"><p className="text-[12.5px] font-semibold text-[#173C37]">{index + 1}. {chapter.title}</p><p className="text-[11px] text-[#71817E] mt-1 line-clamp-2">{chapter.body.slice(0, 180) || "Aucun texte dans cette section"}</p></div>) : parsed.modules.map((module, index) => <div key={module.id} className="rounded-lg bg-[#F7FAF9] px-3 py-2"><p className="text-[12.5px] font-semibold text-[#173C37]">{index + 1}. {module.title}</p>{module.lessons.map((lesson, lessonIndex) => <p key={lesson.id} className="text-[11px] text-[#71817E] mt-1 ml-3">{lessonIndex + 1}. {lesson.title} · {lesson.script.length.toLocaleString("fr-FR")} caractères</p>)}</div>)}
+        <div className="flex items-center gap-2 text-[#0F766E]"><ListChecks className="w-4 h-4" /><p className="text-[13px] font-semibold">Vérifiez et corrigez avant import : {mode === "ebook" ? parsed.chapters.length + " chapitres" : parsed.modules.length + " modules · " + preview + " leçons"}</p></div>
+        <div className="max-h-[440px] overflow-y-auto space-y-3">
+          {mode === "ebook" ? parsed.chapters.map((chapter, index) => <div key={chapter.id} className="rounded-xl border border-[#E8EFED] bg-[#FBFDFC] p-3 space-y-2">
+            <div className="flex items-center gap-2"><span className="text-[11px] font-semibold text-[#0F766E]">CHAPITRE {index + 1}</span><div className="ml-auto flex gap-1"><button type="button" disabled={index === 0} onClick={() => moveChapter(index, -1)} className="p-1 rounded border disabled:opacity-30" aria-label="Monter"><ArrowUp className="w-3.5 h-3.5" /></button><button type="button" disabled={index === parsed.chapters.length - 1} onClick={() => moveChapter(index, 1)} className="p-1 rounded border disabled:opacity-30" aria-label="Descendre"><ArrowDown className="w-3.5 h-3.5" /></button></div></div>
+            <input value={chapter.title} onChange={(event) => updateChapter(chapter.id, { title: event.target.value })} className="w-full rounded-lg border border-[#D8E3DF] px-2.5 py-2 text-[12.5px] font-semibold" aria-label="Titre du chapitre" />
+            <textarea rows={3} value={chapter.body} onChange={(event) => updateChapter(chapter.id, { body: event.target.value })} className="w-full rounded-lg border border-[#E2EAE7] bg-white p-2.5 text-[11.5px] leading-relaxed" aria-label="Contenu du chapitre" />
+          </div>) : parsed.modules.map((module, index) => <div key={module.id} className="rounded-xl border border-[#E8EFED] bg-[#FBFDFC] p-3 space-y-2">
+            <div className="flex items-center gap-2"><span className="text-[11px] font-semibold text-[#0F766E]">MODULE {index + 1}</span><div className="ml-auto flex gap-1"><button type="button" disabled={index === 0} onClick={() => moveModule(index, -1)} className="p-1 rounded border disabled:opacity-30" aria-label="Monter le module"><ArrowUp className="w-3.5 h-3.5" /></button><button type="button" disabled={index === parsed.modules.length - 1} onClick={() => moveModule(index, 1)} className="p-1 rounded border disabled:opacity-30" aria-label="Descendre le module"><ArrowDown className="w-3.5 h-3.5" /></button></div></div>
+            <input value={module.title} onChange={(event) => updateModule(module.id, { title: event.target.value })} className="w-full rounded-lg border border-[#D8E3DF] px-2.5 py-2 text-[12.5px] font-semibold" aria-label="Titre du module" />
+            {module.lessons.map((lesson, lessonIndex) => <div key={lesson.id} className="ml-2 border-l-2 border-[#CFE7E0] pl-3 py-1 space-y-1.5"><p className="text-[10px] font-semibold text-[#71817E]">LEÇON {lessonIndex + 1}</p><input value={lesson.title} onChange={(event) => updateLesson(module.id, lesson.id, { title: event.target.value })} className="w-full rounded-lg border border-[#E2EAE7] px-2.5 py-2 text-[11.5px] font-medium" aria-label="Titre de la leçon" /><textarea rows={2} value={lesson.script} onChange={(event) => updateLesson(module.id, lesson.id, { script: event.target.value })} className="w-full rounded-lg border border-[#E2EAE7] bg-white p-2 text-[11px] leading-relaxed" aria-label="Contenu de la leçon" /></div>)}
+          </div>)}
         </div>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-[#E8EFED] pt-3">
           <div className="flex gap-2 text-[12px]"><button type="button" onClick={() => setStrategy("append")} className={`px-3 py-2 rounded-lg border ${strategy === "append" ? "border-[#0F766E] bg-[#EAF7F3] text-[#0F766E] font-semibold" : "border-[#E4E7EC] text-[#667085]"}`}>Ajouter à l’existant</button><button type="button" onClick={() => setStrategy("replace")} className={`px-3 py-2 rounded-lg border ${strategy === "replace" ? "border-[#0F766E] bg-[#EAF7F3] text-[#0F766E] font-semibold" : "border-[#E4E7EC] text-[#667085]"}`}>Remplacer</button></div>
