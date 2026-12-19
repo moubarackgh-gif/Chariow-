@@ -2,33 +2,17 @@ import type { CourseModule, EbookChapter } from "../types/app";
 import { makeId } from "./format";
 
 export type ImportMode = "ebook" | "course";
+export interface ParsedImport { chapters: EbookChapter[]; modules: CourseModule[]; sourceText: string; }
 
-export interface ParsedImport {
-  chapters: EbookChapter[];
-  modules: CourseModule[];
-  sourceText: string;
-}
+const moduleHeading = /^(?:module|partie)\s+(?:\d+|[ivxlcdm]+|[a-z])\b/i;
+const lessonHeading = /^(?:leçon|lecon|séance|seance)\s+(?:\d+|[ivxlcdm]+|[a-z])\b/i;
+const chapterHeading = /^(?:chapitre|partie)\s+(?:\d+|[ivxlcdm]+|[a-z])\b/i;
 
-const headingPattern = /^(?:#{1,3}\s+|(?:module|leçon|lecon|chapitre|séance|seance|partie)\s+(?:\d+|[ivxlcdm]+|[a-z])\s*[:.\-–—]?\s*|\d+(?:\.\d+)*[.)]?\s+)(.+)$/i;
-const modulePattern = /^(?:module|partie)\s+(?:\d+|[ivxlcdm]+|[a-z])\b/i;
-const lessonPattern = /^(?:leçon|lecon|séance|seance)\s+(?:\d+|[ivxlcdm]+|[a-z])\b/i;
-const chapterPattern = /^(?:chapitre|partie)\s+(?:\d+|[ivxlcdm]+|[a-z])\b/i;
-
-function cleanHeading(line: string): string {
-  return line
-    .replace(/^#{1,3}\s+/, "")
+function headingText(line: string) { return line.trim().replace(/^#{1,3}\s+/, "").replace(/\*\*/g, "").trim(); }
+function cleanTitle(line: string) {
+  return headingText(line)
     .replace(/^(?:module|leçon|lecon|chapitre|séance|seance|partie)\s+(?:\d+|[ivxlcdm]+|[a-z])\s*[:.\-–—]?\s*/i, "")
-    .replace(/^\d+(?:\.\d+)*[.)]?\s+/, "")
-    .replace(/\*\*/g, "")
-    .trim();
-}
-
-function isHeading(line: string, mode: ImportMode): boolean {
-  const value = line.trim();
-  if (!value || value.length > 120) return false;
-  if (/^#{1,3}\s+/.test(value)) return true;
-  if (mode === "ebook") return chapterPattern.test(value) || /^\d+[.)]\s+/.test(value);
-  return modulePattern.test(value) || lessonPattern.test(value) || /^#{1,3}\s+/.test(value) || /^\d+(?:\.\d+)*[.)]?\s+/.test(value);
+    .replace(/^\d+(?:\.\d+)*[.)]?\s+/, "").trim() || "Section sans titre";
 }
 
 export function parseImportedContent(raw: string, mode: ImportMode): ParsedImport {
@@ -37,61 +21,55 @@ export function parseImportedContent(raw: string, mode: ImportMode): ParsedImpor
   const sections: Array<{ title: string; body: string; kind: "module" | "lesson" | "chapter" | "text" }> = [];
   let current: (typeof sections)[number] | null = null;
 
-  for (const line of lines) {
-    const trimmed = line.trim();
-    if (isHeading(trimmed, mode)) {
-      const title = cleanHeading(trimmed) || "Section sans titre";
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    const markdown = /^(#{1,3})\s+/.exec(line);
+    const normalized = headingText(line);
+    const explicit = moduleHeading.test(normalized) || lessonHeading.test(normalized) || chapterHeading.test(normalized);
+    const numbered = /^\d+(?:\.\d+)*[.)]?\s+/.test(line);
+    const isHeading = mode === "ebook"
+      ? Boolean(markdown?.[1] === "#") || chapterHeading.test(normalized) || /^\d+[.)]\s+/.test(line)
+      : Boolean(markdown) || explicit || numbered;
+
+    if (isHeading && line.length <= 140) {
       let kind: (typeof sections)[number]["kind"] = "text";
-      if (mode === "ebook") kind = chapterPattern.test(trimmed) || /^\d+[.)]\s+/.test(trimmed) ? "chapter" : "text";
-      else if (modulePattern.test(trimmed)) kind = "module";
-      else if (lessonPattern.test(trimmed)) kind = "lesson";
-      else kind = "text";
-      current = { title, body: "", kind };
+      if (mode === "ebook") kind = chapterHeading.test(normalized) || markdown?.[1] === "#" || /^\d+[.)]\s+/.test(line) ? "chapter" : "text";
+      else if (moduleHeading.test(normalized) || (markdown?.[1] === "#" && !lessonHeading.test(normalized))) kind = "module";
+      else if (lessonHeading.test(normalized) || markdown?.[1] === "##" || numbered) kind = "lesson";
+      current = { title: cleanTitle(line), body: "", kind };
       sections.push(current);
     } else {
       if (!current) {
         current = { title: mode === "ebook" ? "Introduction" : "Contenu principal", body: "", kind: "text" };
         sections.push(current);
       }
-      current.body += (current.body ? "\n" : "") + line;
+      current.body += (current.body ? "\n" : "") + rawLine;
     }
   }
 
   if (mode === "ebook") {
-    const chapterSections = sections.filter((section) => section.kind === "chapter" || section.kind === "text");
-    const chapters = (chapterSections.length ? chapterSections : [{ title: "Contenu importé", body: sourceText }]).map((section) => ({
-      id: makeId("ch"),
-      title: section.title,
-      body: section.body.trim(),
-    }));
-    return { chapters, modules: [], sourceText };
+    const chapters = sections.filter((section) => section.kind === "chapter" || section.kind === "text")
+      .map((section) => ({ id: makeId("ch"), title: section.title, body: section.body.trim() }));
+    return { chapters: chapters.length ? chapters : [{ id: makeId("ch"), title: "Contenu importé", body: sourceText }], modules: [], sourceText };
   }
 
   const modules: CourseModule[] = [];
-  let activeModule: CourseModule | null = null;
-  const hasModuleHeadings = sections.some((section) => section.kind === "module");
+  let active: CourseModule | null = null;
   for (const section of sections) {
-    if (section.kind === "module" || !activeModule) {
-      if (section.kind === "module" || !activeModule) {
-        activeModule = { id: makeId("mod"), title: section.kind === "module" ? section.title : "Contenu importé", lessons: [] };
-        modules.push(activeModule);
-        if (section.kind === "module" && section.body.trim()) {
-          activeModule.lessons.push({ id: makeId("les"), title: "Introduction", durationMinutes: 10, script: section.body.trim(), recorded: false });
-        } else if (section.kind !== "module" && section.body.trim()) {
-          activeModule.lessons.push({ id: makeId("les"), title: section.title, durationMinutes: 10, script: section.body.trim(), recorded: false });
-        }
-        continue;
-      }
+    if (section.kind === "module") {
+      active = { id: makeId("mod"), title: section.title, lessons: [] };
+      modules.push(active);
+      if (section.body.trim()) active.lessons.push({ id: makeId("les"), title: "Introduction", durationMinutes: 10, script: section.body.trim(), recorded: false });
+      continue;
     }
-    if (section.kind === "lesson" || section.kind === "text") {
-      activeModule.lessons.push({ id: makeId("les"), title: section.title, durationMinutes: 10, script: section.body.trim(), recorded: false });
+    if (!active) {
+      active = { id: makeId("mod"), title: "Contenu importé", lessons: [] };
+      modules.push(active);
+    }
+    if (section.body.trim() || section.title) {
+      active.lessons.push({ id: makeId("les"), title: section.title || "Leçon", durationMinutes: 10, script: section.body.trim(), recorded: false });
     }
   }
-  if (!hasModuleHeadings && modules.length === 1 && modules[0].lessons.length === 0) {
-    modules[0].lessons.push({ id: makeId("les"), title: "Contenu principal", durationMinutes: 10, script: sourceText, recorded: false });
-  }
-  if (!modules.length) {
-    modules.push({ id: makeId("mod"), title: "Contenu importé", lessons: [{ id: makeId("les"), title: "Contenu principal", durationMinutes: 10, script: sourceText, recorded: false }] });
-  }
+  if (!modules.length) modules.push({ id: makeId("mod"), title: "Contenu importé", lessons: [{ id: makeId("les"), title: "Contenu principal", durationMinutes: 10, script: sourceText, recorded: false }] });
   return { chapters: [], modules, sourceText };
 }
