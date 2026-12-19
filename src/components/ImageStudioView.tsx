@@ -59,9 +59,12 @@ const FORMAT_DIMENSIONS: Record<"3:4" | "1:1" | "9:16" | "16:9", { w: number; h:
 type MockupFrame = "none" | "book" | "phone";
 type FilterMode = "none" | "bw" | "warm" | "contrast";
 
+type TextFont = "Plus Jakarta Sans" | "DM Sans" | "Georgia" | "Arial" | "Impact";
+
 interface TextLayer {
   id: string; text: string; x: number; y: number; size: number; color: string;
-  weight: "500" | "700"; align: "left" | "center" | "right";
+  weight: "400" | "500" | "700" | "800"; align: "left" | "center" | "right";
+  fontFamily: TextFont; italic: boolean; outlineColor: string; outlineWidth: number;
 }
 
 interface EditorSnapshot {
@@ -76,6 +79,7 @@ interface EditorSnapshot {
   mockupFrame: MockupFrame;
   filter: FilterMode;
   format: "3:4" | "1:1" | "9:16" | "16:9";
+  textLayers: TextLayer[];
 }
 
 function drawRoundedRect(
@@ -182,6 +186,7 @@ export default function ImageStudioView({
     mockupFrame,
     filter,
     format,
+    textLayers: [...textLayers],
   });
 
   const pushUndo = () => {
@@ -202,6 +207,7 @@ export default function ImageStudioView({
     setMockupFrame(last.mockupFrame);
     setFilter(last.filter);
     setFormat(last.format);
+    setTextLayers(last.textLayers ?? []);
     setUndoStack(rest);
   };
 
@@ -393,10 +399,20 @@ export default function ImageStudioView({
         c.textBaseline = "middle";
         c.textAlign = layer.align;
         const fontSize = Math.max(14, Math.round(layer.size * (w / 500)));
-        c.font = `${layer.weight} ${fontSize}px "Plus Jakarta Sans", sans-serif`;
+        c.font = `${layer.italic ? "italic " : ""}${layer.weight} ${fontSize}px "${layer.fontFamily}", sans-serif`;
         const px = layer.x * c.canvas.width;
         const py = layer.y * c.canvas.height;
-        wrapText(c, layer.text, Math.max(80, c.canvas.width - 24)).slice(0, 4).forEach((line, i) => c.fillText(line, px, py + i * fontSize * 1.25));
+        const lines = wrapText(c, layer.text, Math.max(80, c.canvas.width - 24)).slice(0, 4);
+        lines.forEach((line, i) => {
+          const lineY = py + i * fontSize * 1.25;
+          if (layer.outlineWidth > 0) {
+            c.lineWidth = layer.outlineWidth * (w / 500);
+            c.strokeStyle = layer.outlineColor;
+            c.lineJoin = "round";
+            c.strokeText(line, px, lineY);
+          }
+          c.fillText(line, px, lineY);
+        });
         c.restore();
       });
 
@@ -431,10 +447,22 @@ export default function ImageStudioView({
   }, [tab, format, title, subtitle, badgeText, footerText, bgUrl, bgColor, darkText, scrim, mockupFrame, filter, textLayers]);
 
   const addTextLayer = () => {
-    const layer: TextLayer = { id: makeId("layer"), text: "Votre texte", x: 0.5, y: 0.48, size: 42, color: darkText ? "#101828" : "#FFFFFF", weight: "700", align: "center" };
+    pushUndo();
+    const layer: TextLayer = { id: makeId("layer"), text: "Votre texte", x: 0.5, y: 0.48, size: 42, color: darkText ? "#101828" : "#FFFFFF", weight: "700", align: "center", fontFamily: "Plus Jakarta Sans", italic: false, outlineColor: "#FFFFFF", outlineWidth: 0 };
     setTextLayers((prev) => [...prev, layer]); setSelectedLayerId(layer.id);
   };
-  const updateSelectedLayer = (patch: Partial<TextLayer>) => setTextLayers((prev) => prev.map((layer) => layer.id === selectedLayerId ? { ...layer, ...patch } : layer));
+  const updateSelectedLayer = (patch: Partial<TextLayer>) => {
+    pushUndo();
+    setTextLayers((prev) => prev.map((layer) => layer.id === selectedLayerId ? { ...layer, ...patch } : layer));
+  };
+  const duplicateSelectedLayer = () => {
+    const selected = textLayers.find((layer) => layer.id === selectedLayerId);
+    if (!selected) return;
+    pushUndo();
+    const copy = { ...selected, id: makeId("layer"), x: Math.min(0.94, selected.x + 0.04), y: Math.min(0.94, selected.y + 0.04) };
+    setTextLayers((prev) => [...prev, copy]);
+    setSelectedLayerId(copy.id);
+  };
   const handleCanvasPointerDown = (event: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current; if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
@@ -608,8 +636,20 @@ export default function ImageStudioView({
                 <button type="button" onClick={() => setSelectedLayerId(layer.id)} className="text-left text-[11px] font-semibold text-[#475467]">Calque {index + 1}</button>
                 {selectedLayerId === layer.id && <>
                   <textarea rows={2} value={layer.text} onChange={(e) => updateSelectedLayer({ text: e.target.value })} aria-label="Texte du calque" className="w-full rounded-lg border border-[#D0D5DD] p-2 text-[13px]" />
-                  <div className="grid grid-cols-2 gap-2"><label className="text-[10px] text-[#667085]">Taille<input type="range" min="16" max="110" value={layer.size} onChange={(e) => updateSelectedLayer({ size: Number(e.target.value) })} className="w-full" /></label><label className="text-[10px] text-[#667085]">Couleur<input type="color" value={layer.color} onChange={(e) => updateSelectedLayer({ color: e.target.value })} className="block h-8 w-full rounded border border-[#D0D5DD]" /></label></div>
-                  <div className="flex flex-wrap gap-2"><button type="button" onClick={() => updateSelectedLayer({ weight: layer.weight === "700" ? "500" : "700" })} className="h-8 px-3 rounded-lg border text-[11px]">{layer.weight === "700" ? "Gras" : "Normal"}</button><button type="button" onClick={() => updateSelectedLayer({ align: layer.align === "left" ? "center" : layer.align === "center" ? "right" : "left" })} className="h-8 px-3 rounded-lg border text-[11px]">Alignement : {layer.align}</button><button type="button" onClick={() => { setTextLayers((prev) => prev.filter((item) => item.id !== layer.id)); setSelectedLayerId(null); }} className="h-8 px-3 rounded-lg border border-red-200 text-red-700 text-[11px]">Supprimer</button></div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="text-[10px] text-[#667085]">Taille · {layer.size}px<input type="range" min="16" max="110" value={layer.size} onChange={(e) => updateSelectedLayer({ size: Number(e.target.value) })} className="w-full accent-[#0F766E]" /></label>
+                    <label className="text-[10px] text-[#667085]">Couleur du texte<input type="color" value={layer.color} onChange={(e) => updateSelectedLayer({ color: e.target.value })} className="block h-8 w-full rounded border border-[#D0D5DD]" /></label>
+                    <label className="text-[10px] text-[#667085]">Police<select value={layer.fontFamily} onChange={(e) => updateSelectedLayer({ fontFamily: e.target.value as TextFont })} className="mt-1 h-9 w-full rounded-lg border border-[#D0D5DD] bg-white px-2"><option value="Plus Jakarta Sans">Moderne</option><option value="DM Sans">Simple</option><option value="Georgia">Élégante</option><option value="Arial">Classique</option><option value="Impact">Impact</option></select></label>
+                    <label className="text-[10px] text-[#667085]">Contour<input type="color" value={layer.outlineColor} onChange={(e) => updateSelectedLayer({ outlineColor: e.target.value, outlineWidth: layer.outlineWidth || 2 })} className="mt-1 block h-8 w-full rounded border border-[#D0D5DD]" /></label>
+                  </div>
+                  <label className="block text-[10px] text-[#667085]">Épaisseur du contour · {layer.outlineWidth}px<input type="range" min="0" max="8" value={layer.outlineWidth} onChange={(e) => updateSelectedLayer({ outlineWidth: Number(e.target.value) })} className="w-full accent-[#0F766E]" /></label>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" onClick={() => updateSelectedLayer({ weight: layer.weight === "700" ? "400" : "700" })} className="h-8 px-3 rounded-lg border text-[11px]">{layer.weight === "700" ? "Gras" : "Normal"}</button>
+                    <button type="button" onClick={() => updateSelectedLayer({ italic: !layer.italic })} className="h-8 px-3 rounded-lg border text-[11px]">{layer.italic ? "Italique activé" : "Italique"}</button>
+                    <button type="button" onClick={() => updateSelectedLayer({ align: layer.align === "left" ? "center" : layer.align === "center" ? "right" : "left" })} className="h-8 px-3 rounded-lg border text-[11px]">Alignement : {layer.align}</button>
+                    <button type="button" onClick={duplicateSelectedLayer} className="h-8 px-3 rounded-lg border text-[11px]">Dupliquer</button>
+                    <button type="button" onClick={() => { pushUndo(); setTextLayers((prev) => prev.filter((item) => item.id !== layer.id)); setSelectedLayerId(null); }} className="h-8 px-3 rounded-lg border border-red-200 text-red-700 text-[11px]">Supprimer</button>
+                  </div>
                 </>}
               </div>)}
               <div className="flex items-center justify-between text-[11px] text-[#667085]"><span>Zoom aperçu</span><div className="flex items-center gap-2"><button type="button" onClick={() => setZoom((v) => Math.max(50, v - 10))} className="h-7 w-7 rounded border">−</button>{zoom}%<button type="button" onClick={() => setZoom((v) => Math.min(100, v + 10))} className="h-7 w-7 rounded border">+</button></div></div>
