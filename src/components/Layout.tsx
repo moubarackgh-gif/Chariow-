@@ -96,17 +96,17 @@ export default function Layout({
   return (
     <div className="min-h-screen bg-[#F7F8FA] text-[#101828] flex flex-col lg:flex-row">
       {/* Desktop Sidebar — unified, 2 calm groups */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-[236px] lg:fixed lg:inset-y-0 lg:left-0 bg-white border-r border-[#E4E7EC] z-30">
-        <div className="h-14 px-5 flex items-center border-b border-[#E4E7EC]">
+      <aside className="hidden lg:flex lg:flex-col lg:w-[252px] lg:fixed lg:inset-y-0 lg:left-0 bg-white border-r border-[#E4E7EC] z-30">
+        <div className="h-16 px-5 flex items-center border-b border-[#E4E7EC]">
           <button
             onClick={() => handleNavigate("dashboard")}
-            className="text-[16px] font-bold tracking-tight text-[#101828] whitespace-nowrap cursor-pointer"
+            className="text-[16px] font-bold tracking-tight text-[#101828] whitespace-nowrap cursor-pointer flex items-center gap-2"
           >
             Atelier Créateur
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+        <nav className="flex-1 overflow-y-auto px-3 py-5 space-y-6">
           {NAV_GROUPS.map((group) => (
             <div key={group.title}>
               <p className="px-2.5 mb-1.5 text-[11px] font-medium text-[#667085] uppercase tracking-wider">
@@ -160,8 +160,8 @@ export default function Layout({
       </aside>
 
       {/* Main Column */}
-      <div className="flex-1 lg:pl-[236px] flex flex-col min-w-0">
-        <header className="sticky top-0 z-20 h-14 bg-white/95 backdrop-blur-sm border-b border-[#E4E7EC] px-4 lg:px-7 flex items-center justify-between gap-3">
+      <div className="flex-1 lg:pl-[252px] flex flex-col min-w-0">
+        <header className="sticky top-0 z-20 h-16 bg-white/95 backdrop-blur-sm border-b border-[#E4E7EC] px-4 lg:px-7 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               onClick={() => setMobileMenuOpen(true)}
@@ -186,7 +186,7 @@ export default function Layout({
             )}
             <button
               onClick={onOpenAssistant}
-              className="h-9 px-3.5 rounded-lg bg-[#0F766E] hover:bg-[#0D9488] text-white text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+              className="h-10 px-4 rounded-xl bg-[#0F766E] hover:bg-[#0D9488] text-white text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
             >
               <MessageSquareText className="w-4 h-4 shrink-0" />
               <span>Assistant IA</span>
@@ -213,7 +213,7 @@ export default function Layout({
           </div>
         )}
 
-        <main className="flex-1 px-4 py-5 lg:px-7 lg:py-7 pb-24 lg:pb-10 max-w-[1120px] w-full mx-auto min-w-0">
+        <main className="flex-1 px-4 py-5 lg:px-7 lg:py-7 pb-24 lg:pb-10 max-w-[1280px] w-full mx-auto min-w-0">
           {children}
         </main>
       </div>
