@@ -518,6 +518,7 @@ export default function ImageStudioView({
     const dims = FORMAT_DIMENSIONS[format];
     const textHit = [...textLayers].reverse().find((layer) => Math.abs(px - layer.x * dims.w) < Math.max(100, layer.size * 3) && Math.abs(py - layer.y * dims.h) < Math.max(42, layer.size * 1.3));
     if (textHit) {
+      pushUndo();
       setSelectedLayerId(textHit.id); setSelectedImageLayerId(null);
       setDraggingLayerId(textHit.id); canvas.setPointerCapture(event.pointerId); return;
     }
@@ -532,7 +533,7 @@ export default function ImageStudioView({
       setSelectedImageLayerId(imageHit.id); setSelectedLayerId(null);
       setDraggingImageLayerId(imageHit.id); canvas.setPointerCapture(event.pointerId); return;
     }
-    if (imageHit) { setSelectedImageLayerId(imageHit.id); setSelectedLayerId(null); setDraggingImageLayerId(imageHit.id); canvas.setPointerCapture(event.pointerId); }
+    if (imageHit) { pushUndo(); setSelectedImageLayerId(imageHit.id); setSelectedLayerId(null); setDraggingImageLayerId(imageHit.id); canvas.setPointerCapture(event.pointerId); }
     else { setSelectedLayerId(null); setSelectedImageLayerId(null); }
   };
   const handleCanvasPointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
