@@ -13,9 +13,7 @@ import Layout from "./components/Layout";
 import DashboardView from "./components/DashboardView";
 import ProductGeniusView from "./components/ProductGeniusView";
 import ViralContentView from "./components/ViralContentView";
-import EbookForgeView from "./components/EbookForgeView";
-import CourseBuilderView from "./components/CourseBuilderView";
-import ImageStudioView from "./components/ImageStudioView";
+import StudioWorkspace, { type StudioSection } from "./components/StudioWorkspace";
 import ClientLoopView from "./components/ClientLoopView";
 import StudentTrackView from "./components/StudentTrackView";
 import ProfitBoardView from "./components/ProfitBoardView";
@@ -28,6 +26,14 @@ export default function App() {
   const [wallet, setWallet] = useState<WalletState | null>(null);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [studioDraft, setStudioDraft] = useState<StudioDraftPayload | null>(null);
+  const [studioSection, setStudioSection] = useState<StudioSection>("ebooks");
+
+  const handleNavigate = useCallback((module: ModuleId) => {
+    if (module === "ebook_forge") { setStudioSection("ebooks"); setActiveModule("image_studio"); return; }
+    if (module === "course_builder") { setStudioSection("courses"); setActiveModule("image_studio"); return; }
+    if (module === "image_studio") { setStudioSection("visuals"); setActiveModule("image_studio"); return; }
+    setActiveModule(module);
+  }, []);
 
   useEffect(() => {
     saveWorkspaceData(data);
@@ -42,6 +48,11 @@ export default function App() {
   }, []);
 
   const contextSummary = useMemo(() => {
+    if (activeModule === "image_studio") {
+      if (studioSection === "ebooks" && data.ebooks[0]) return `Studio · Ebook actif : ${data.ebooks[0].title}.`;
+      if (studioSection === "courses" && data.courses[0]) return `Studio · Formation active : ${data.courses[0].title}.`;
+      if (studioSection === "visuals") return `Studio visuel · ${data.studioAssets.length} création(s) enregistrée(s).`;
+    }
     if (activeModule === "ebook_forge" && data.ebooks[0]) {
       return `Ebook actif : ${data.ebooks[0].title} (${data.ebooks[0].priceXof} FCFA)`;
     }
@@ -58,7 +69,7 @@ export default function App() {
       return `CA brut saisi : ${ca} FCFA.`;
     }
     return `Créateur basé dans la zone ${data.profile.country}, boutique Chariow : ${data.profile.chariowStoreUrl || "non renseignée"}.`;
-  }, [activeModule, data]);
+  }, [activeModule, data, studioSection]);
 
   const handleConvertIdeaToEbook = useCallback((idea: ProductIdea) => {
     const chId = makeId("ch");
@@ -81,7 +92,8 @@ export default function App() {
         ...prev.ebooks,
       ],
     }));
-    setActiveModule("ebook_forge");
+    setStudioSection("ebooks");
+    setActiveModule("image_studio");
   }, []);
 
   const handleConvertIdeaToCourse = useCallback((idea: ProductIdea) => {
@@ -115,23 +127,25 @@ export default function App() {
         ...prev.courses,
       ],
     }));
-    setActiveModule("course_builder");
+    setStudioSection("courses");
+    setActiveModule("image_studio");
   }, []);
 
   const handleSendToStudio = useCallback((draft: StudioDraftPayload) => {
     setStudioDraft(draft);
+    setStudioSection("visuals");
     setActiveModule("image_studio");
   }, []);
 
   return (
     <Layout
       activeModule={activeModule}
-      onSelectModule={setActiveModule}
+      onSelectModule={handleNavigate}
       wallet={wallet}
       onOpenAssistant={() => setAssistantOpen(true)}
     >
       {activeModule === "dashboard" && (
-        <DashboardView data={data} wallet={wallet} onNavigate={setActiveModule} />
+        <DashboardView data={data} wallet={wallet} onNavigate={handleNavigate} />
       )}
 
       {activeModule === "product_genius" && (
@@ -153,33 +167,23 @@ export default function App() {
         />
       )}
 
-      {activeModule === "ebook_forge" && (
-        <EbookForgeView
-          ebooks={data.ebooks}
-          authorDefault={data.profile.displayName}
-          onChangeEbooks={(ebooks) => setData((prev) => ({ ...prev, ebooks }))}
-          onSendToStudio={handleSendToStudio}
-          onWalletUpdate={setWallet}
-        />
-      )}
-
-      {activeModule === "course_builder" && (
-        <CourseBuilderView
-          courses={data.courses}
-          onChangeCourses={(courses) => setData((prev) => ({ ...prev, courses }))}
-          onWalletUpdate={setWallet}
-        />
-      )}
-
       {activeModule === "image_studio" && (
-        <ImageStudioView
+        <StudioWorkspace
+          section={studioSection}
+          onSectionChange={setStudioSection}
+          ebooks={data.ebooks}
+          courses={data.courses}
           assets={data.studioAssets}
+          profile={data.profile}
           initialDraft={studioDraft}
           onConsumeDraft={() => setStudioDraft(null)}
+          onChangeEbooks={(ebooks) => setData((prev) => ({ ...prev, ebooks }))}
+          onChangeCourses={(courses) => setData((prev) => ({ ...prev, courses }))}
           onChangeAssets={(studioAssets) => setData((prev) => ({ ...prev, studioAssets }))}
+          onSendToStudio={handleSendToStudio}
           wallet={wallet}
           onWalletUpdate={setWallet}
-          onGoToBilling={() => setActiveModule("billing")}
+          onGoToBilling={() => handleNavigate("billing")}
         />
       )}
 
@@ -234,7 +238,7 @@ export default function App() {
         contextSummary={contextSummary}
         wallet={wallet}
         onWalletUpdate={setWallet}
-        onNavigate={setActiveModule}
+        onNavigate={handleNavigate}
       />
     </Layout>
   );

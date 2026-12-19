@@ -96,14 +96,14 @@ export default function DashboardView({
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       {/* Compact Header Strip */}
-      <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 rounded-2xl bg-white border border-[#E4E7EC] p-5 sm:p-7 shadow-sm">
         <div>
           <p className="text-[12.5px] text-[#667085]">
             {COUNTRY_LABELS[data.profile.country]} · Compagnon Chariow
           </p>
-          <h2 className="mt-1 text-[24px] lg:text-[26px] font-bold tracking-tight text-[#101828]">
+          <h2 className="mt-1 text-[27px] lg:text-[32px] font-bold tracking-tight text-[#101828]">
             Bonjour {data.profile.displayName.split(" ")[0]}
           </h2>
         </div>
@@ -125,10 +125,10 @@ export default function DashboardView({
       </section>
 
       {/* Unified KPI Bar (single calm surface with clean dividers) */}
-      <section className="bg-white border border-[#E4E7EC] rounded-xl grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-[#E4E7EC] overflow-hidden">
+      <section className="bg-white border border-[#E4E7EC] rounded-2xl grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-[#E4E7EC] overflow-hidden">
         <button
           onClick={() => onNavigate("profit_board")}
-          className="text-left p-5 hover:bg-[#FAFAFB] transition-colors cursor-pointer"
+          className="text-left p-5 sm:p-6 hover:bg-[#FAFAFB] transition-colors cursor-pointer"
         >
           <p className="text-[12px] text-[#667085]">Bénéfice net</p>
           <p className={`mt-1 text-[20px] font-bold font-mono tabular-nums ${netProfit >= 0 ? "text-[#101828]" : "text-[#B91C1C]"}`}>
@@ -184,8 +184,8 @@ export default function DashboardView({
       </section>
 
       {/* Two clean grouped lists instead of 8 scattered floating cards */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-        <div className="bg-white border border-[#E4E7EC] rounded-xl overflow-hidden">
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-5 xl:gap-7 items-start">
+        <div className="bg-white border border-[#E4E7EC] rounded-2xl overflow-hidden shadow-sm">
           <div className="px-5 py-3.5 border-b border-[#E4E7EC]">
             <h3 className="text-[13px] font-semibold text-[#101828]">Créer & publier</h3>
           </div>
@@ -196,7 +196,7 @@ export default function DashboardView({
                 <button
                   key={mod.id}
                   onClick={() => onNavigate(mod.id)}
-                  className="w-full px-5 py-3.5 flex items-center gap-3.5 text-left hover:bg-[#FAFAFB] transition-colors cursor-pointer"
+                  className="w-full px-5 py-4 flex items-center gap-3.5 text-left hover:bg-[#FAFAFB] transition-colors cursor-pointer"
                 >
                   <Icon className="w-[18px] h-[18px] text-[#0F766E] shrink-0" strokeWidth={1.85} />
                   <div className="flex-1 min-w-0">
