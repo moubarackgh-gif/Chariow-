@@ -1,0 +1,300 @@
+import { useState, type ReactNode } from "react";
+import {
+  BookOpen,
+  CreditCard,
+  GraduationCap,
+  Home,
+  Image as ImageIcon,
+  Lightbulb,
+  LineChart,
+  Megaphone,
+  Menu,
+  MessageSquareText,
+  UserCheck,
+  Users,
+  WifiOff,
+  X,
+} from "lucide-react";
+import type { ModuleId, WalletState } from "../types/app";
+import { useOnlineStatus } from "../hooks/useOnlineStatus";
+import { PWAInstallButton } from "./PWAInstallButton";
+
+interface LayoutProps {
+  activeModule: ModuleId;
+  onSelectModule: (m: ModuleId) => void;
+  wallet: WalletState | null;
+  onOpenAssistant: () => void;
+  children: ReactNode;
+}
+
+interface NavItem {
+  id: ModuleId;
+  label: string;
+  icon: typeof Home;
+}
+
+const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
+  {
+    title: "Créer",
+    items: [
+      { id: "dashboard", label: "Vue d'ensemble", icon: Home },
+      { id: "product_genius", label: "ProductGenius", icon: Lightbulb },
+      { id: "viral_content", label: "ViralContent", icon: Megaphone },
+      { id: "ebook_forge", label: "EbookForge", icon: BookOpen },
+      { id: "course_builder", label: "CourseBuilder", icon: GraduationCap },
+      { id: "image_studio", label: "Studio d'images", icon: ImageIcon },
+    ],
+  },
+  {
+    title: "Vendre & suivre",
+    items: [
+      { id: "client_loop", label: "ClientLoop", icon: Users },
+      { id: "student_track", label: "StudentTrack", icon: UserCheck },
+      { id: "profit_board", label: "ProfitBoard", icon: LineChart },
+      { id: "billing", label: "Abonnement", icon: CreditCard },
+    ],
+  },
+];
+
+const MODULE_TITLES: Record<ModuleId, string> = {
+  dashboard: "Vue d'ensemble",
+  product_genius: "ProductGenius",
+  viral_content: "ViralContent",
+  ebook_forge: "EbookForge",
+  course_builder: "CourseBuilder",
+  image_studio: "Studio d'images",
+  client_loop: "ClientLoop",
+  student_track: "StudentTrack",
+  profit_board: "ProfitBoard",
+  billing: "Abonnement & crédits",
+};
+
+const MOBILE_TABS: NavItem[] = [
+  { id: "dashboard", label: "Accueil", icon: Home },
+  { id: "ebook_forge", label: "Ebooks", icon: BookOpen },
+  { id: "image_studio", label: "Studio", icon: ImageIcon },
+  { id: "client_loop", label: "Clients", icon: Users },
+  { id: "profit_board", label: "Revenus", icon: LineChart },
+];
+
+export default function Layout({
+  activeModule,
+  onSelectModule,
+  wallet,
+  onOpenAssistant,
+  children,
+}: LayoutProps) {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const isOnline = useOnlineStatus();
+
+  const handleNavigate = (id: ModuleId) => {
+    onSelectModule(id);
+    setMobileMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F7F8FA] text-[#101828] flex flex-col lg:flex-row">
+      {/* Desktop Sidebar — unified, 2 calm groups */}
+      <aside className="hidden lg:flex lg:flex-col lg:w-[236px] lg:fixed lg:inset-y-0 lg:left-0 bg-white border-r border-[#E4E7EC] z-30">
+        <div className="h-14 px-5 flex items-center border-b border-[#E4E7EC]">
+          <button
+            onClick={() => handleNavigate("dashboard")}
+            className="text-[16px] font-bold tracking-tight text-[#101828] whitespace-nowrap cursor-pointer"
+          >
+            Atelier Créateur
+          </button>
+        </div>
+
+        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+          {NAV_GROUPS.map((group) => (
+            <div key={group.title}>
+              <p className="px-2.5 mb-1.5 text-[11px] font-medium text-[#667085] uppercase tracking-wider">
+                {group.title}
+              </p>
+              <div className="space-y-0.5">
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const active = activeModule === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => handleNavigate(item.id)}
+                      className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13.5px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                        active
+                          ? "bg-[#F0FDFA] text-[#0F766E]"
+                          : "text-[#475467] hover:bg-[#F7F8FA] hover:text-[#101828]"
+                      }`}
+                    >
+                      <Icon className="w-[17px] h-[17px] shrink-0" strokeWidth={active ? 2.1 : 1.75} />
+                      <span className="truncate">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </nav>
+
+        <div className="p-3 border-t border-[#E4E7EC] space-y-2">
+          {wallet && (
+            <button
+              onClick={() => handleNavigate("billing")}
+              className="w-full text-left px-3 py-2.5 rounded-lg bg-[#F7F8FA] hover:bg-[#EFF1F5] transition-colors cursor-pointer"
+            >
+              <div className="flex items-center justify-between text-[12px]">
+                <span className="font-semibold text-[#101828]">{wallet.planName}</span>
+                <span className="font-mono tabular-nums text-[#475467]">
+                  {wallet.text.totalUsable} créd.
+                </span>
+              </div>
+              {wallet.subCreditsFrozen && wallet.text.subscription > 0 && (
+                <p className="mt-0.5 text-[11px] text-[#9A3412] tabular-nums">
+                  {wallet.text.subscription} inclus gelés
+                </p>
+              )}
+            </button>
+          )}
+          <PWAInstallButton compact />
+        </div>
+      </aside>
+
+      {/* Main Column */}
+      <div className="flex-1 lg:pl-[236px] flex flex-col min-w-0">
+        <header className="sticky top-0 z-20 h-14 bg-white/95 backdrop-blur-sm border-b border-[#E4E7EC] px-4 lg:px-7 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Ouvrir le menu"
+              className="lg:hidden min-h-[40px] min-w-[40px] -ml-2 flex items-center justify-center text-[#475467] hover:text-[#101828] cursor-pointer"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <h1 className="text-[16px] lg:text-[17px] font-semibold text-[#101828] truncate">
+              {MODULE_TITLES[activeModule]}
+            </h1>
+          </div>
+
+          <div className="flex items-center gap-3 shrink-0">
+            {wallet && (
+              <button
+                onClick={() => handleNavigate("billing")}
+                className="hidden sm:inline-block text-[12.5px] text-[#667085] hover:text-[#101828] tabular-nums cursor-pointer whitespace-nowrap"
+              >
+                {wallet.text.totalUsable} crédits texte
+              </button>
+            )}
+            <button
+              onClick={onOpenAssistant}
+              className="h-9 px-3.5 rounded-lg bg-[#0F766E] hover:bg-[#0D9488] text-white text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <MessageSquareText className="w-4 h-4 shrink-0" />
+              <span>Assistant IA</span>
+            </button>
+          </div>
+        </header>
+
+        {!isOnline && (
+          <div className="bg-[#FEF3C7] border-b border-[#FCD34D] px-4 lg:px-7 py-2 flex items-center gap-2 text-[12.5px] text-[#92400E]">
+            <WifiOff className="w-4 h-4 shrink-0" />
+            <span>Hors ligne — vos modules sans IA restent utilisables.</span>
+          </div>
+        )}
+
+        {wallet?.subscriptionStatus === "read_only" && (
+          <div className="bg-[#FEF2F2] border-b border-[#FECACA] px-4 lg:px-7 py-2 flex flex-wrap items-center justify-between gap-2 text-[12.5px] text-[#991B1B]">
+            <span>Lecture seule (grâce de 7 jours expirée). Consultation et exports maintenus.</span>
+            <button
+              onClick={() => handleNavigate("billing")}
+              className="font-semibold underline underline-offset-2 cursor-pointer"
+            >
+              Voir le compte
+            </button>
+          </div>
+        )}
+
+        <main className="flex-1 px-4 py-5 lg:px-7 lg:py-7 pb-24 lg:pb-10 max-w-[1120px] w-full mx-auto min-w-0">
+          {children}
+        </main>
+      </div>
+
+      {/* Mobile Bottom Tab Bar */}
+      <nav
+        aria-label="Navigation principale mobile"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#E4E7EC] grid grid-cols-5 pt-1 pb-safe"
+      >
+        {MOBILE_TABS.map((tab) => {
+          const Icon = tab.icon;
+          const active = activeModule === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => handleNavigate(tab.id)}
+              className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium transition-colors cursor-pointer ${
+                active ? "text-[#0F766E]" : "text-[#667085]"
+              }`}
+            >
+              <Icon className="w-5 h-5" strokeWidth={active ? 2.1 : 1.75} />
+              <span className="whitespace-nowrap">{tab.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Mobile Full Module Drawer */}
+      {mobileMenuOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 flex">
+          <button
+            aria-label="Fermer le menu"
+            className="fixed inset-0 bg-black/40 backdrop-blur-[1px]"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <div className="relative w-[272px] max-w-[84vw] bg-white h-full flex flex-col shadow-xl">
+            <div className="h-14 px-5 flex items-center justify-between border-b border-[#E4E7EC]">
+              <span className="text-[16px] font-bold text-[#101828]">Atelier Créateur</span>
+              <button
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="Fermer"
+                className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center text-[#475467]"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+              {NAV_GROUPS.map((group) => (
+                <div key={group.title}>
+                  <p className="px-3 mb-1.5 text-[11px] font-medium text-[#667085] uppercase tracking-wider">
+                    {group.title}
+                  </p>
+                  <div className="space-y-0.5">
+                    {group.items.map((item) => {
+                      const Icon = item.icon;
+                      const active = activeModule === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          onClick={() => handleNavigate(item.id)}
+                          className={`w-full min-h-[44px] flex items-center gap-3 px-3 rounded-lg text-sm font-medium ${
+                            active
+                              ? "bg-[#F0FDFA] text-[#0F766E]"
+                              : "text-[#475467] hover:bg-[#F7F8FA]"
+                          }`}
+                        >
+                          <Icon className="w-[18px] h-[18px] shrink-0" />
+                          <span>{item.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="p-4 border-t border-[#E4E7EC]">
+              <PWAInstallButton />
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

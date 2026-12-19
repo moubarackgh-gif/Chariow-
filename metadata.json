@@ -1,0 +1,6 @@
+{
+  "name": "Atelier Créateur",
+  "description": "SaaS tout-en-un pour les créateurs de produits numériques et vendeurs Chariow en Afrique francophone : idéation, contenu, ebooks, formations, studio d'images, clients, élèves et rentabilité en FCFA.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Atelier Créateur">
+  <rect width="512" height="512" rx="108" fill="#0F766E"/>
+  <rect x="92" y="116" width="328" height="280" rx="44" fill="#FFFFFF" fill-opacity="0.12"/>
+  <path d="M168 352L248 160h32l80 192h-44l-16-42h-72l-16 42h-44zm72-78h48l-24-64-24 64z" fill="#FFFFFF"/>
+  <circle cx="352" cy="176" r="24" fill="#99F6E4"/>
+</svg>

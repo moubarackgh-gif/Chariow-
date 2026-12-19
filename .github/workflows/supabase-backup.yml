@@ -1,0 +1,39 @@
+name: Sauvegarde quotidienne Supabase (chiffree)
+
+on:
+  schedule:
+    - cron: "30 2 * * *" # 02h30 UTC chaque jour
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Installer client PostgreSQL
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Export, compression et chiffrement AES-256
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "Secrets SUPABASE_DB_URL ou BACKUP_PASSPHRASE manquants."
+            exit 1
+          fi
+          DATE=$(date -u +%Y-%m-%d_%H%M)
+          FILE="atelier-backup-${DATE}.sql.gz"
+          pg_dump --no-owner --no-privileges --clean --if-exists "$SUPABASE_DB_URL" | gzip > "$FILE"
+          gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase "$BACKUP_PASSPHRASE" -o "${FILE}.gpg" "$FILE"
+          sha256sum "${FILE}.gpg" > "${FILE}.gpg.sha256"
+          rm -f "$FILE"
+
+      - name: Archiver artefact chiffre (retention 7 jours)
+        uses: actions/upload-artifact@v4
+        with:
+          name: supabase-encrypted-backup-${{ github.run_id }}
+          path: |
+            *.gpg
+            *.sha256
+          retention-days: 7
