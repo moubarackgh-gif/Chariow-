@@ -70,6 +70,16 @@ interface TextLayer {
   fontFamily: TextFont; italic: boolean; outlineColor: string; outlineWidth: number;
 }
 
+interface ImageLayer {
+  id: string;
+  src: string;
+  x: number;
+  y: number;
+  width: number;
+  rotation: number;
+  opacity: number;
+}
+
 interface EditorSnapshot {
   title: string;
   subtitle: string;
@@ -83,6 +93,7 @@ interface EditorSnapshot {
   filter: FilterMode;
   format: "3:4" | "1:1" | "9:16" | "16:9";
   textLayers: TextLayer[];
+  imageLayers: ImageLayer[];
 }
 
 function drawRoundedRect(
@@ -149,8 +160,12 @@ export default function ImageStudioView({
   const [undoStack, setUndoStack] = useState<EditorSnapshot[]>([]);
 
   const [textLayers, setTextLayers] = useState<TextLayer[]>([]);
+  const [imageLayers, setImageLayers] = useState<ImageLayer[]>([]);
   const [selectedLayerId, setSelectedLayerId] = useState<string | null>(null);
+  const [selectedImageLayerId, setSelectedImageLayerId] = useState<string | null>(null);
   const [draggingLayerId, setDraggingLayerId] = useState<string | null>(null);
+  const [draggingImageLayerId, setDraggingImageLayerId] = useState<string | null>(null);
+  const [imageRenderVersion, setImageRenderVersion] = useState(0);
   const [zoom, setZoom] = useState(100);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
 
@@ -166,6 +181,19 @@ export default function ImageStudioView({
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const bgImageCacheRef = useRef<Record<string, HTMLImageElement>>({});
+  const overlayImageCacheRef = useRef<Record<string, HTMLImageElement>>({});
+
+  useEffect(() => {
+    imageLayers.forEach((layer) => {
+      if (overlayImageCacheRef.current[layer.src]) return;
+      const image = new Image();
+      image.onload = () => {
+        overlayImageCacheRef.current[layer.src] = image;
+        setImageRenderVersion((version) => version + 1);
+      };
+      image.src = layer.src;
+    });
+  }, [imageLayers]);
 
   useEffect(() => {
     if (!initialDraft) return;
@@ -190,6 +218,7 @@ export default function ImageStudioView({
     filter,
     format,
     textLayers: [...textLayers],
+    imageLayers: [...imageLayers],
   });
 
   const pushUndo = () => {
@@ -211,6 +240,7 @@ export default function ImageStudioView({
     setFilter(last.filter);
     setFormat(last.format);
     setTextLayers(last.textLayers ?? []);
+    setImageLayers(last.imageLayers ?? []);
     setUndoStack(rest);
   };
 
@@ -395,6 +425,20 @@ export default function ImageStudioView({
         });
       }
 
+      // Independent image objects are rendered below the text layers.
+      imageLayers.forEach((layer) => {
+        const image = overlayImageCacheRef.current[layer.src];
+        if (!image?.complete || !image.naturalWidth) return;
+        const width = layer.width * c.canvas.width;
+        const height = width * (image.naturalHeight / image.naturalWidth);
+        c.save();
+        c.globalAlpha = layer.opacity;
+        c.translate(layer.x * c.canvas.width, layer.y * c.canvas.height);
+        c.rotate((layer.rotation * Math.PI) / 180);
+        c.drawImage(image, -width / 2, -height / 2, width, height);
+        c.restore();
+      });
+
       // Additional editable text layers.
       textLayers.forEach((layer) => {
         c.save();
@@ -447,7 +491,7 @@ export default function ImageStudioView({
     };
     img.onerror = () => renderScene(undefined);
     img.src = bgUrl;
-  }, [tab, format, title, subtitle, badgeText, footerText, bgUrl, bgColor, darkText, scrim, mockupFrame, filter, textLayers]);
+  }, [tab, format, title, subtitle, badgeText, footerText, bgUrl, bgColor, darkText, scrim, mockupFrame, filter, textLayers, imageLayers, imageRenderVersion]);
 
   const addTextLayer = () => {
     pushUndo();
@@ -471,19 +515,64 @@ export default function ImageStudioView({
     const rect = canvas.getBoundingClientRect();
     const px = ((event.clientX - rect.left) / rect.width) * canvas.width;
     const py = ((event.clientY - rect.top) / rect.height) * canvas.height;
+    const imageHit = [...imageLayers].reverse().find((layer) => {
+      const image = overlayImageCacheRef.current[layer.src];
+      if (!image?.naturalWidth) return false;
+      const width = layer.width * canvas.width;
+      const height = width * image.naturalHeight / image.naturalWidth;
+      return Math.abs(px - layer.x * canvas.width) <= width / 2 && Math.abs(py - layer.y * canvas.height) <= height / 2;
+    });
+    if (imageHit) {
+      setSelectedImageLayerId(imageHit.id); setSelectedLayerId(null);
+      setDraggingImageLayerId(imageHit.id); canvas.setPointerCapture(event.pointerId); return;
+    }
     const dims = FORMAT_DIMENSIONS[format];
     const hit = [...textLayers].reverse().find((layer) => Math.abs(px - layer.x * dims.w) < Math.max(100, layer.size * 3) && Math.abs(py - layer.y * dims.h) < Math.max(42, layer.size * 1.3));
-    if (hit) { setSelectedLayerId(hit.id); setDraggingLayerId(hit.id); canvas.setPointerCapture(event.pointerId); } else setSelectedLayerId(null);
+    if (hit) { setSelectedLayerId(hit.id); setSelectedImageLayerId(null); setDraggingLayerId(hit.id); canvas.setPointerCapture(event.pointerId); }
+    else { setSelectedLayerId(null); setSelectedImageLayerId(null); }
   };
   const handleCanvasPointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!draggingLayerId) return;
+    if (!draggingLayerId && !draggingImageLayerId) return;
     const canvas = canvasRef.current; if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
     const x = Math.max(0.04, Math.min(0.96, (event.clientX - rect.left) / rect.width));
     const y = Math.max(0.04, Math.min(0.96, (event.clientY - rect.top) / rect.height));
-    setTextLayers((prev) => prev.map((layer) => layer.id === draggingLayerId ? { ...layer, x, y } : layer));
+    if (draggingImageLayerId) setImageLayers((prev) => prev.map((layer) => layer.id === draggingImageLayerId ? { ...layer, x, y } : layer));
+    else setTextLayers((prev) => prev.map((layer) => layer.id === draggingLayerId ? { ...layer, x, y } : layer));
   };
-  const handleCanvasPointerUp = () => setDraggingLayerId(null);
+  const handleCanvasPointerUp = () => { setDraggingLayerId(null); setDraggingImageLayerId(null); };
+
+  const handleAddImageLayer = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      if (!file.type.startsWith("image/")) throw new Error("Format invalide");
+      pushUndo();
+      const compressed = await compressImageToWebp(file, 1400, 0.88);
+      const layer: ImageLayer = { id: makeId("image"), src: compressed.dataUrl, x: 0.5, y: 0.5, width: 0.48, rotation: 0, opacity: 1 };
+      setImageLayers((prev) => [...prev, layer]);
+      setSelectedImageLayerId(layer.id);
+      setSelectedLayerId(null);
+    } catch {
+      setSaveNotice("Impossible d’importer cette image. Essayez un JPG, PNG ou WebP.");
+    }
+    event.target.value = "";
+  };
+
+  const updateSelectedImageLayer = (patch: Partial<ImageLayer>) => {
+    if (!selectedImageLayerId) return;
+    pushUndo();
+    setImageLayers((prev) => prev.map((layer) => layer.id === selectedImageLayerId ? { ...layer, ...patch } : layer));
+  };
+
+  const duplicateSelectedImageLayer = () => {
+    const selected = imageLayers.find((layer) => layer.id === selectedImageLayerId);
+    if (!selected) return;
+    pushUndo();
+    const copy = { ...selected, id: makeId("image"), x: Math.min(0.92, selected.x + 0.06), y: Math.min(0.92, selected.y + 0.06) };
+    setImageLayers((prev) => [...prev, copy]);
+    setSelectedImageLayerId(copy.id);
+  };
 
   const handleUploadEditorBg = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -767,6 +856,26 @@ export default function ImageStudioView({
               </label>
             </div>
 
+            <section className="rounded-xl border border-[#E4E7EC] bg-[#F8FAFC] p-3 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div><p className="text-[12px] font-semibold text-[#101828]">Mes images et objets</p><p className="text-[11px] text-[#667085]">Ajoutez une photo, puis déplacez-la sur le visuel.</p></div>
+                <label className="h-9 px-3 rounded-lg bg-[#0F766E] text-white text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"><Upload className="w-3.5 h-3.5" /> Ajouter<input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={handleAddImageLayer} /></label>
+              </div>
+              {imageLayers.length === 0 && <p className="text-[11px] text-[#667085] rounded-lg border border-dashed border-[#D0D5DD] p-3 text-center">Aucune image ajoutée pour le moment.</p>}
+              {imageLayers.map((layer, index) => <div key={layer.id} className={selectedImageLayerId === layer.id ? "rounded-lg border border-[#0F766E] bg-white p-2.5 space-y-2" : "rounded-lg border border-[#E4E7EC] bg-white/70 p-2.5 space-y-2"}>
+                <button type="button" onClick={() => { setSelectedImageLayerId(layer.id); setSelectedLayerId(null); }} className="text-left text-[11px] font-semibold text-[#475467]">Image {index + 1}</button>
+                {selectedImageLayerId === layer.id && <>
+                  <label className="block text-[10px] text-[#667085]">Taille · {Math.round(layer.width * 100)}%<input type="range" min="10" max="90" value={Math.round(layer.width * 100)} onChange={(e) => updateSelectedImageLayer({ width: Number(e.target.value) / 100 })} className="w-full accent-[#0F766E]" /></label>
+                  <label className="block text-[10px] text-[#667085]">Rotation · {layer.rotation}°<input type="range" min="-180" max="180" value={layer.rotation} onChange={(e) => updateSelectedImageLayer({ rotation: Number(e.target.value) })} className="w-full accent-[#0F766E]" /></label>
+                  <label className="block text-[10px] text-[#667085]">Opacité · {Math.round(layer.opacity * 100)}%<input type="range" min="10" max="100" value={Math.round(layer.opacity * 100)} onChange={(e) => updateSelectedImageLayer({ opacity: Number(e.target.value) / 100 })} className="w-full accent-[#0F766E]" /></label>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" onClick={duplicateSelectedImageLayer} className="h-8 px-3 rounded-lg border text-[11px]">Dupliquer</button>
+                    <button type="button" onClick={() => { pushUndo(); setImageLayers((prev) => prev.filter((item) => item.id !== layer.id)); setSelectedImageLayerId(null); }} className="h-8 px-3 rounded-lg border border-red-200 text-red-700 text-[11px]">Supprimer</button>
+                  </div>
+                </>}
+              </div>)}
+            </section>
+
             <div className="grid grid-cols-2 gap-3 items-center pt-1">
               <label className="space-y-1">
                 <span className="text-[#475467] tabular-nums">Voile lisibilité ({scrim}%)</span>
@@ -821,12 +930,12 @@ export default function ImageStudioView({
           <div className="lg:col-span-8 bg-[#E9EDF2] border border-[#DDE3EA] rounded-2xl p-4 sm:p-7 flex items-center justify-center min-h-[480px] shadow-inner">
             <canvas
               ref={canvasRef}
-              aria-label="Aperçu du visuel. Faites glisser les textes ajoutés pour les déplacer."
+              aria-label="Aperçu du visuel. Faites glisser les textes et les images pour les déplacer."
               onPointerDown={handleCanvasPointerDown}
               onPointerMove={handleCanvasPointerMove}
               onPointerUp={handleCanvasPointerUp}
               onPointerCancel={handleCanvasPointerUp}
-              style={{ width: `${zoom}%`, height: "auto", maxWidth: "100%", touchAction: "none", cursor: draggingLayerId ? "grabbing" : "grab" }}
+              style={{ width: `${zoom}%`, height: "auto", maxWidth: "100%", touchAction: "none", cursor: draggingLayerId || draggingImageLayerId ? "grabbing" : "grab" }}
               className="max-h-[min(72vh,760px)] rounded-xl shadow-[0_18px_55px_rgba(16,24,40,0.18)] bg-white ring-1 ring-black/5"
             />
           </div>
