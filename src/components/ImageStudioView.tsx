@@ -515,6 +515,12 @@ export default function ImageStudioView({
     const rect = canvas.getBoundingClientRect();
     const px = ((event.clientX - rect.left) / rect.width) * canvas.width;
     const py = ((event.clientY - rect.top) / rect.height) * canvas.height;
+    const dims = FORMAT_DIMENSIONS[format];
+    const textHit = [...textLayers].reverse().find((layer) => Math.abs(px - layer.x * dims.w) < Math.max(100, layer.size * 3) && Math.abs(py - layer.y * dims.h) < Math.max(42, layer.size * 1.3));
+    if (textHit) {
+      setSelectedLayerId(textHit.id); setSelectedImageLayerId(null);
+      setDraggingLayerId(textHit.id); canvas.setPointerCapture(event.pointerId); return;
+    }
     const imageHit = [...imageLayers].reverse().find((layer) => {
       const image = overlayImageCacheRef.current[layer.src];
       if (!image?.naturalWidth) return false;
@@ -526,9 +532,7 @@ export default function ImageStudioView({
       setSelectedImageLayerId(imageHit.id); setSelectedLayerId(null);
       setDraggingImageLayerId(imageHit.id); canvas.setPointerCapture(event.pointerId); return;
     }
-    const dims = FORMAT_DIMENSIONS[format];
-    const hit = [...textLayers].reverse().find((layer) => Math.abs(px - layer.x * dims.w) < Math.max(100, layer.size * 3) && Math.abs(py - layer.y * dims.h) < Math.max(42, layer.size * 1.3));
-    if (hit) { setSelectedLayerId(hit.id); setSelectedImageLayerId(null); setDraggingLayerId(hit.id); canvas.setPointerCapture(event.pointerId); }
+    if (imageHit) { setSelectedImageLayerId(imageHit.id); setSelectedLayerId(null); setDraggingImageLayerId(imageHit.id); canvas.setPointerCapture(event.pointerId); }
     else { setSelectedLayerId(null); setSelectedImageLayerId(null); }
   };
   const handleCanvasPointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
