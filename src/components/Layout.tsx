@@ -1,8 +1,6 @@
 import { useState, type ReactNode } from "react";
 import {
-  BookOpen,
   CreditCard,
-  GraduationCap,
   Home,
   Image as ImageIcon,
   Lightbulb,
@@ -40,9 +38,7 @@ const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
       { id: "dashboard", label: "Vue d'ensemble", icon: Home },
       { id: "product_genius", label: "ProductGenius", icon: Lightbulb },
       { id: "viral_content", label: "ViralContent", icon: Megaphone },
-      { id: "ebook_forge", label: "EbookForge", icon: BookOpen },
-      { id: "course_builder", label: "CourseBuilder", icon: GraduationCap },
-      { id: "image_studio", label: "Studio d'images", icon: ImageIcon },
+      { id: "image_studio", label: "Studio", icon: ImageIcon },
     ],
   },
   {
@@ -60,9 +56,9 @@ const MODULE_TITLES: Record<ModuleId, string> = {
   dashboard: "Vue d'ensemble",
   product_genius: "ProductGenius",
   viral_content: "ViralContent",
-  ebook_forge: "EbookForge",
-  course_builder: "CourseBuilder",
-  image_studio: "Studio d'images",
+  ebook_forge: "Studio",
+  course_builder: "Studio",
+  image_studio: "Studio",
   client_loop: "ClientLoop",
   student_track: "StudentTrack",
   profit_board: "ProfitBoard",
@@ -71,8 +67,8 @@ const MODULE_TITLES: Record<ModuleId, string> = {
 
 const MOBILE_TABS: NavItem[] = [
   { id: "dashboard", label: "Accueil", icon: Home },
-  { id: "ebook_forge", label: "Ebooks", icon: BookOpen },
   { id: "image_studio", label: "Studio", icon: ImageIcon },
+  { id: "product_genius", label: "Idées", icon: Lightbulb },
   { id: "client_loop", label: "Clients", icon: Users },
   { id: "profit_board", label: "Revenus", icon: LineChart },
 ];
