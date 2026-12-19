@@ -394,9 +394,9 @@ export default function ImageStudioView({
         c.textAlign = layer.align;
         const fontSize = Math.max(14, Math.round(layer.size * (w / 500)));
         c.font = `${layer.weight} ${fontSize}px "Plus Jakarta Sans", sans-serif`;
-        const px = x + layer.x * w;
-        const py = y + layer.y * h;
-        wrapText(c, layer.text, Math.max(80, w - 24)).slice(0, 4).forEach((line, i) => c.fillText(line, px, py + i * fontSize * 1.25));
+        const px = layer.x * c.canvas.width;
+        const py = layer.y * c.canvas.height;
+        wrapText(c, layer.text, Math.max(80, c.canvas.width - 24)).slice(0, 4).forEach((line, i) => c.fillText(line, px, py + i * fontSize * 1.25));
         c.restore();
       });
 
