@@ -232,7 +232,10 @@ export default function CourseBuilderView({
   return (
     <div className="space-y-6">
       <ContentImportPanel mode="course" onImport={({ modules }, strategy) => {
-        if (!currentCourse) return;
+        if (!currentCourse) {
+          const course: CourseProject = { id: makeId("crs"), title: "Ma formation importée", audience: "À définir", priceXof: 10000, chariowUrl: "", modules, updatedAt: new Date().toISOString().slice(0, 10) };
+          onChangeCourses([course, ...courses]); setSelectedId(course.id); return;
+        }
         const nextModules = strategy === "replace" ? modules : [...currentCourse.modules, ...modules];
         updateCourse(currentCourse.id, { modules: nextModules });
       }} />
