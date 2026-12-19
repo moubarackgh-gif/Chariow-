@@ -4,6 +4,7 @@ import type { EbookProject, StudioDraftPayload, WalletState } from "../types/app
 import { makeId } from "../lib/format";
 import { exportEbookPdf } from "../lib/pdf";
 import { generateAiText } from "../lib/api";
+import ContentImportPanel from "./ContentImportPanel";
 
 interface EbookForgeViewProps {
   ebooks: EbookProject[];
@@ -192,6 +193,12 @@ export default function EbookForgeView({
 
   return (
     <div className="space-y-6">
+      <ContentImportPanel mode="ebook" onImport={({ chapters }, strategy) => {
+        if (!currentBook) return;
+        const nextChapters = strategy === "replace" ? chapters : [...currentBook.chapters, ...chapters];
+        updateBook(currentBook.id, { chapters: nextChapters });
+        setActiveChapterId(chapters[0]?.id ?? nextChapters[0]?.id ?? "");
+      }} />
       {/* Top Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
