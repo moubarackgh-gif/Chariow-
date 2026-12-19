@@ -48,6 +48,11 @@ export default function App() {
   }, []);
 
   const contextSummary = useMemo(() => {
+    if (activeModule === "image_studio") {
+      if (studioSection === "ebooks" && data.ebooks[0]) return `Studio · Ebook actif : ${data.ebooks[0].title}.`;
+      if (studioSection === "courses" && data.courses[0]) return `Studio · Formation active : ${data.courses[0].title}.`;
+      if (studioSection === "visuals") return `Studio visuel · ${data.studioAssets.length} création(s) enregistrée(s).`;
+    }
     if (activeModule === "ebook_forge" && data.ebooks[0]) {
       return `Ebook actif : ${data.ebooks[0].title} (${data.ebooks[0].priceXof} FCFA)`;
     }
@@ -64,7 +69,7 @@ export default function App() {
       return `CA brut saisi : ${ca} FCFA.`;
     }
     return `Créateur basé dans la zone ${data.profile.country}, boutique Chariow : ${data.profile.chariowStoreUrl || "non renseignée"}.`;
-  }, [activeModule, data]);
+  }, [activeModule, data, studioSection]);
 
   const handleConvertIdeaToEbook = useCallback((idea: ProductIdea) => {
     const chId = makeId("ch");
