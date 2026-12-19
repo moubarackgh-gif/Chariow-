@@ -530,11 +530,11 @@ export default function ImageStudioView({
       return Math.abs(px - layer.x * canvas.width) <= width / 2 && Math.abs(py - layer.y * canvas.height) <= height / 2;
     });
     if (imageHit) {
+      pushUndo();
       setSelectedImageLayerId(imageHit.id); setSelectedLayerId(null);
       setDraggingImageLayerId(imageHit.id); canvas.setPointerCapture(event.pointerId); return;
     }
-    if (imageHit) { pushUndo(); setSelectedImageLayerId(imageHit.id); setSelectedLayerId(null); setDraggingImageLayerId(imageHit.id); canvas.setPointerCapture(event.pointerId); }
-    else { setSelectedLayerId(null); setSelectedImageLayerId(null); }
+    setSelectedLayerId(null); setSelectedImageLayerId(null);
   };
   const handleCanvasPointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
     if (!draggingLayerId && !draggingImageLayerId) return;
