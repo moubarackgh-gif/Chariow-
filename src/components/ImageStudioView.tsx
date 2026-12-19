@@ -539,9 +539,9 @@ export default function ImageStudioView({
 
       {/* TAB 1: DETERMINISTIC CANVAS EDITOR & MOCKUP STUDIO */}
       {tab === "editor" && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 xl:gap-7 items-start">
           {/* Controls */}
-          <div className="lg:col-span-5 bg-white border border-[#E4E7EC] rounded-xl p-5 space-y-4 text-[13px]">
+          <div className="lg:col-span-4 bg-white border border-[#E4E7EC] rounded-2xl p-4 sm:p-5 space-y-4 text-[13px] shadow-sm lg:sticky lg:top-20">
             <div className="flex items-center justify-between">
               <h2 className="text-[15px] font-semibold text-[#101828]">Réglages visuels</h2>
               <button
@@ -554,7 +554,7 @@ export default function ImageStudioView({
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-3">
               <label className="space-y-1">
                 <span className="text-[#475467]">Format</span>
                 <select
@@ -563,7 +563,7 @@ export default function ImageStudioView({
                     pushUndo();
                     setFormat(e.target.value as "3:4" | "1:1" | "9:16" | "16:9");
                   }}
-                  className="w-full h-9 px-2.5 rounded-lg border border-[#D0D5DD] bg-white"
+                  className="w-full h-10 px-3 rounded-xl border border-[#D0D5DD] bg-white"
                 >
                   {Object.entries(FORMAT_DIMENSIONS).map(([k, v]) => (
                     <option key={k} value={k}>
@@ -625,7 +625,7 @@ export default function ImageStudioView({
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="w-full h-9 px-3 rounded-lg border border-[#D0D5DD]"
+                className="w-full h-10 px-3 rounded-xl border border-[#D0D5DD] bg-white"
               />
             </label>
             <label className="block space-y-1">
@@ -714,7 +714,7 @@ export default function ImageStudioView({
           </div>
 
           {/* Live Canvas Preview */}
-          <div className="lg:col-span-7 bg-[#EEF1F4] border border-[#E4E7EC] rounded-xl p-4 sm:p-6 flex items-center justify-center min-h-[420px]">
+          <div className="lg:col-span-8 bg-[#E9EDF2] border border-[#DDE3EA] rounded-2xl p-4 sm:p-7 flex items-center justify-center min-h-[480px] shadow-inner">
             <canvas
               ref={canvasRef}
               className="max-w-full max-h-[580px] rounded-lg shadow-md bg-white"
