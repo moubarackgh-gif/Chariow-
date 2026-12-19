@@ -59,6 +59,11 @@ const FORMAT_DIMENSIONS: Record<"3:4" | "1:1" | "9:16" | "16:9", { w: number; h:
 type MockupFrame = "none" | "book" | "phone";
 type FilterMode = "none" | "bw" | "warm" | "contrast";
 
+interface TextLayer {
+  id: string; text: string; x: number; y: number; size: number; color: string;
+  weight: "500" | "700"; align: "left" | "center" | "right";
+}
+
 interface EditorSnapshot {
   title: string;
   subtitle: string;
@@ -135,6 +140,11 @@ export default function ImageStudioView({
   const [mockupFrame, setMockupFrame] = useState<MockupFrame>("book");
   const [filter, setFilter] = useState<FilterMode>("none");
   const [undoStack, setUndoStack] = useState<EditorSnapshot[]>([]);
+
+  const [textLayers, setTextLayers] = useState<TextLayer[]>([]);
+  const [selectedLayerId, setSelectedLayerId] = useState<string | null>(null);
+  const [draggingLayerId, setDraggingLayerId] = useState<string | null>(null);
+  const [zoom, setZoom] = useState(100);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
 
   // AI Atelier state
@@ -376,6 +386,20 @@ export default function ImageStudioView({
         });
       }
 
+      // Additional editable text layers.
+      textLayers.forEach((layer) => {
+        c.save();
+        c.fillStyle = layer.color;
+        c.textBaseline = "middle";
+        c.textAlign = layer.align;
+        const fontSize = Math.max(14, Math.round(layer.size * (w / 500)));
+        c.font = `${layer.weight} ${fontSize}px "Plus Jakarta Sans", sans-serif`;
+        const px = x + layer.x * w;
+        const py = y + layer.y * h;
+        wrapText(c, layer.text, Math.max(80, w - 24)).slice(0, 4).forEach((line, i) => c.fillText(line, px, py + i * fontSize * 1.25));
+        c.restore();
+      });
+
       // Footer
       if (footerText.trim()) {
         const footSize = Math.max(14, Math.round(w * 0.036));
@@ -404,7 +428,31 @@ export default function ImageStudioView({
     };
     img.onerror = () => renderScene(undefined);
     img.src = bgUrl;
-  }, [tab, format, title, subtitle, badgeText, footerText, bgUrl, bgColor, darkText, scrim, mockupFrame, filter]);
+  }, [tab, format, title, subtitle, badgeText, footerText, bgUrl, bgColor, darkText, scrim, mockupFrame, filter, textLayers]);
+
+  const addTextLayer = () => {
+    const layer: TextLayer = { id: makeId("layer"), text: "Votre texte", x: 0.5, y: 0.48, size: 42, color: darkText ? "#101828" : "#FFFFFF", weight: "700", align: "center" };
+    setTextLayers((prev) => [...prev, layer]); setSelectedLayerId(layer.id);
+  };
+  const updateSelectedLayer = (patch: Partial<TextLayer>) => setTextLayers((prev) => prev.map((layer) => layer.id === selectedLayerId ? { ...layer, ...patch } : layer));
+  const handleCanvasPointerDown = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current; if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const px = ((event.clientX - rect.left) / rect.width) * canvas.width;
+    const py = ((event.clientY - rect.top) / rect.height) * canvas.height;
+    const dims = FORMAT_DIMENSIONS[format];
+    const hit = [...textLayers].reverse().find((layer) => Math.abs(px - layer.x * dims.w) < Math.max(100, layer.size * 3) && Math.abs(py - layer.y * dims.h) < Math.max(42, layer.size * 1.3));
+    if (hit) { setSelectedLayerId(hit.id); setDraggingLayerId(hit.id); canvas.setPointerCapture(event.pointerId); } else setSelectedLayerId(null);
+  };
+  const handleCanvasPointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!draggingLayerId) return;
+    const canvas = canvasRef.current; if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = Math.max(0.04, Math.min(0.96, (event.clientX - rect.left) / rect.width));
+    const y = Math.max(0.04, Math.min(0.96, (event.clientY - rect.top) / rect.height));
+    setTextLayers((prev) => prev.map((layer) => layer.id === draggingLayerId ? { ...layer, x, y } : layer));
+  };
+  const handleCanvasPointerUp = () => setDraggingLayerId(null);
 
   const handleUploadEditorBg = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -553,6 +601,19 @@ export default function ImageStudioView({
                 <span>Annuler</span>
               </button>
             </div>
+
+            <section className="rounded-xl border border-[#E4E7EC] bg-[#F8FAFC] p-3 space-y-3">
+              <div className="flex items-center justify-between gap-2"><div><p className="text-[12px] font-semibold text-[#101828]">Mes éléments texte</p><p className="text-[11px] text-[#667085]">Ajoutez et déplacez vos textes.</p></div><button type="button" onClick={addTextLayer} className="h-9 px-3 rounded-lg bg-[#0F766E] text-white text-[12px] font-semibold">+ Ajouter</button></div>
+              {textLayers.map((layer, index) => <div key={layer.id} className={`rounded-lg border p-2.5 space-y-2 ${selectedLayerId === layer.id ? "border-[#0F766E] bg-white" : "border-[#E4E7EC] bg-white/70"}`}>
+                <button type="button" onClick={() => setSelectedLayerId(layer.id)} className="text-left text-[11px] font-semibold text-[#475467]">Calque {index + 1}</button>
+                {selectedLayerId === layer.id && <>
+                  <textarea rows={2} value={layer.text} onChange={(e) => updateSelectedLayer({ text: e.target.value })} aria-label="Texte du calque" className="w-full rounded-lg border border-[#D0D5DD] p-2 text-[13px]" />
+                  <div className="grid grid-cols-2 gap-2"><label className="text-[10px] text-[#667085]">Taille<input type="range" min="16" max="110" value={layer.size} onChange={(e) => updateSelectedLayer({ size: Number(e.target.value) })} className="w-full" /></label><label className="text-[10px] text-[#667085]">Couleur<input type="color" value={layer.color} onChange={(e) => updateSelectedLayer({ color: e.target.value })} className="block h-8 w-full rounded border border-[#D0D5DD]" /></label></div>
+                  <div className="flex flex-wrap gap-2"><button type="button" onClick={() => updateSelectedLayer({ weight: layer.weight === "700" ? "500" : "700" })} className="h-8 px-3 rounded-lg border text-[11px]">{layer.weight === "700" ? "Gras" : "Normal"}</button><button type="button" onClick={() => updateSelectedLayer({ align: layer.align === "left" ? "center" : layer.align === "center" ? "right" : "left" })} className="h-8 px-3 rounded-lg border text-[11px]">Alignement : {layer.align}</button><button type="button" onClick={() => { setTextLayers((prev) => prev.filter((item) => item.id !== layer.id)); setSelectedLayerId(null); }} className="h-8 px-3 rounded-lg border border-red-200 text-red-700 text-[11px]">Supprimer</button></div>
+                </>}
+              </div>)}
+              <div className="flex items-center justify-between text-[11px] text-[#667085]"><span>Zoom aperçu</span><div className="flex items-center gap-2"><button type="button" onClick={() => setZoom((v) => Math.max(50, v - 10))} className="h-7 w-7 rounded border">−</button>{zoom}%<button type="button" onClick={() => setZoom((v) => Math.min(100, v + 10))} className="h-7 w-7 rounded border">+</button></div></div>
+            </section>
 
             <div className="grid grid-cols-2 gap-3">
               <label className="space-y-1">
@@ -717,7 +778,13 @@ export default function ImageStudioView({
           <div className="lg:col-span-8 bg-[#E9EDF2] border border-[#DDE3EA] rounded-2xl p-4 sm:p-7 flex items-center justify-center min-h-[480px] shadow-inner">
             <canvas
               ref={canvasRef}
-              className="max-w-full max-h-[580px] rounded-lg shadow-md bg-white"
+              aria-label="Aperçu du visuel. Faites glisser les textes ajoutés pour les déplacer."
+              onPointerDown={handleCanvasPointerDown}
+              onPointerMove={handleCanvasPointerMove}
+              onPointerUp={handleCanvasPointerUp}
+              onPointerCancel={handleCanvasPointerUp}
+              style={{ width: `${zoom}%`, height: "auto", maxWidth: "100%", touchAction: "none", cursor: draggingLayerId ? "grabbing" : "grab" }}
+              className="max-h-[min(72vh,760px)] rounded-xl shadow-[0_18px_55px_rgba(16,24,40,0.18)] bg-white ring-1 ring-black/5"
             />
           </div>
         </div>
