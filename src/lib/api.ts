@@ -1,3 +1,4 @@
+import { supabase } from "./supabase";
 import type { WalletState } from "../types/app";
 
 function idempotencyKey(): string {
@@ -80,9 +81,11 @@ export async function generateAiText(params: {
   context?: string;
   weight?: "light" | "medium" | "long";
 }): Promise<{ text: string; creditsCharged: number; costXofEst: number; wallet: WalletState }> {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new Error("Connecte-toi pour utiliser l’assistant IA.");
   const res = await fetch("/api/ai/text", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
     body: JSON.stringify({
       ...params,
       idempotencyKey: idempotencyKey(),
