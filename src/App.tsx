@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AuthScreen from "./components/AuthScreen";
 import { supabase } from "./lib/supabase";
 import type {
@@ -27,7 +27,8 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false);
   const [cloudReadyUserId, setCloudReadyUserId] = useState<string | null>(null);
   const [cloudLoadError, setCloudLoadError] = useState<string | null>(null);
-  const [saveStatus, setSaveStatus] = useState<"saved" | "saving" | "error">("saved");
+  const [saveStatus, setSaveStatus] = useState<"saved" | "saving" | "error" | "conflict">("saving");
+  const cloudRevisionRef = useRef(0);
   const [networkOnline, setNetworkOnline] = useState(() => typeof navigator === "undefined" ? true : navigator.onLine);
   const [data, setData] = useState<AppData>(() => loadWorkspaceData());
   const [activeModule, setActiveModule] = useState<ModuleId>("dashboard");
@@ -78,14 +79,16 @@ export default function App() {
         const cloud = await loadCloudWorkspaceData(userId);
         if (!active) return;
         if (cloud) {
+          cloudRevisionRef.current = cloud.revision;
           setData({
-            ...cloud,
+            ...cloud.data,
             profile: {
-              ...cloud.profile,
-              displayName: cloud.profile.displayName || String(session?.user.user_metadata?.full_name || ""),
+              ...cloud.data.profile,
+              displayName: cloud.data.profile.displayName || String(session?.user.user_metadata?.full_name || ""),
             },
           });
         } else {
+          cloudRevisionRef.current = 0;
           const local = loadWorkspaceData(userId);
           const initial = {
             ...local,
@@ -95,7 +98,7 @@ export default function App() {
             },
           };
           setData(initial);
-          await saveCloudWorkspaceData(initial, userId);
+          cloudRevisionRef.current = await saveCloudWorkspaceData(initial, userId, 0);
         }
         if (active) setCloudReadyUserId(userId);
       } catch (error) {
@@ -122,6 +125,7 @@ export default function App() {
         return;
       }
       setSaveStatus("saving");
+      const expectedRevision = cloudRevisionRef.current;
       const delays = [0, 1500, 4000];
       let lastError: unknown;
       for (const delay of delays) {
@@ -132,11 +136,17 @@ export default function App() {
           break;
         }
         try {
-          await saveCloudWorkspaceData(data, userId);
+          const nextRevision = await saveCloudWorkspaceData(data, userId, expectedRevision);
+          cloudRevisionRef.current = nextRevision;
           if (!cancelled) setSaveStatus("saved");
           return;
         } catch (error) {
           lastError = error;
+          if ((error as Error & { code?: string }).code === "WORKSPACE_CONFLICT") {
+            if (!cancelled) setSaveStatus("conflict");
+            console.error("Workspace conflict:", error);
+            return;
+          }
           console.error("Cloud workspace save attempt failed:", error);
         }
       }
@@ -149,7 +159,7 @@ export default function App() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [data, session?.user.id, cloudReadyUserId]);
+  }, [data, session?.user.id, cloudReadyUserId, networkOnline]);
 
   useEffect(() => {
     if (!session) return;
@@ -290,7 +300,7 @@ export default function App() {
           <span className={`h-1.5 w-1.5 rounded-full ${
             saveStatus === "saved" ? "bg-[#12B76A]" : saveStatus === "saving" ? "bg-[#F79009]" : "bg-[#F04438]"
           }`} />
-          {saveStatus === "saved" ? "Données synchronisées" : saveStatus === "saving" ? "Synchronisation…" : "Synchronisation à vérifier"}
+          {saveStatus === "saved" ? "Données synchronisées" : saveStatus === "saving" ? "Synchronisation…" : saveStatus === "conflict" ? "Modifications sur un autre appareil · Recharge nécessaire" : "Synchronisation à vérifier"}
         </div>
       </div>
       {activeModule === "dashboard" && (
