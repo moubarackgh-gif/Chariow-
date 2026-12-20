@@ -8,7 +8,7 @@ import type {
   StudioDraftPayload,
   WalletState,
 } from "./types/app";
-import { loadWorkspaceData, resetWorkspaceData, saveWorkspaceData } from "./lib/storage";
+import { loadWorkspaceData, loadCloudWorkspaceData, saveCloudWorkspaceData, resetWorkspaceData, saveWorkspaceData } from "./lib/storage";
 import { fetchWalletState } from "./lib/api";
 import { makeId } from "./lib/format";
 import Layout from "./components/Layout";
@@ -24,7 +24,7 @@ import AssistantDrawer from "./components/AssistantDrawer";
 
 export default function App() {
   const [session, setSession] = useState<import("./lib/supabase").AuthSession | null>(null);
-  const [authReady, setAuthReady] = useState(false);
+  const [authReady, setAuthReady] = useState(false);\n  const [cloudReadyUserId, setCloudReadyUserId] = useState<string | null>(null);
   const [data, setData] = useState<AppData>(() => loadWorkspaceData());
   const [activeModule, setActiveModule] = useState<ModuleId>("dashboard");
   const [wallet, setWallet] = useState<WalletState | null>(null);
@@ -44,25 +44,67 @@ export default function App() {
     supabase.auth.getSession().then(({ data: { session: current } }) => {
       if (!active) return;
       setSession(current);
-      if (current?.user.id) {
-        const workspace = loadWorkspaceData(current.user.id);
-        setData({ ...workspace, profile: { ...workspace.profile, displayName: workspace.profile.displayName || String(current.user.user_metadata?.full_name || "") } });
-      }
       setAuthReady(true);
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, current) => {
       setSession(current);
-      if (current?.user.id) {
-        const workspace = loadWorkspaceData(current.user.id);
-        setData({ ...workspace, profile: { ...workspace.profile, displayName: workspace.profile.displayName || String(current.user.user_metadata?.full_name || "") } });
-      }
+
     });
     return () => { active = false; subscription.unsubscribe(); };
   }, []);
 
   useEffect(() => {
-    if (session?.user.id) saveWorkspaceData(data, session.user.id);
+    let active = true;
+    const userId = session?.user.id;
+    setCloudReadyUserId(null);
+    if (!userId) return () => { active = false; };
+    (async () => {
+      try {
+        const cloud = await loadCloudWorkspaceData(userId);
+        if (!active) return;
+        if (cloud) {
+          setData({
+            ...cloud,
+            profile: {
+              ...cloud.profile,
+              displayName: cloud.profile.displayName || String(session?.user.user_metadata?.full_name || ""),
+            },
+          });
+        } else {
+          const local = loadWorkspaceData(userId);
+          const initial = {
+            ...local,
+            profile: {
+              ...local.profile,
+              displayName: local.profile.displayName || String(session?.user.user_metadata?.full_name || ""),
+            },
+          };
+          setData(initial);
+          await saveCloudWorkspaceData(initial, userId);
+        }
+        if (active) setCloudReadyUserId(userId);
+      } catch (error) {
+        console.error("Cloud workspace hydration failed:", error);
+      }
+    })();
+    return () => { active = false; };
+  }, [session?.user.id]);
+
+  useEffect(() => {
+    if (!session?.user.id) return;
+    saveWorkspaceData(data, session.user.id);
   }, [data, session?.user.id]);
+
+  useEffect(() => {
+    const userId = session?.user.id;
+    if (!userId || cloudReadyUserId !== userId) return;
+    const timer = window.setTimeout(() => {
+      void saveCloudWorkspaceData(data, userId).catch((error) => {
+        console.error("Cloud workspace save failed:", error);
+      });
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [data, session?.user.id, cloudReadyUserId]);
 
   useEffect(() => {
     if (!session) return;
