@@ -12,12 +12,15 @@ import {
   Users,
   WifiOff,
   X,
+  LogOut,
 } from "lucide-react";
 import type { ModuleId, WalletState } from "../types/app";
 import { useOnlineStatus } from "../hooks/useOnlineStatus";
 import { PWAInstallButton } from "./PWAInstallButton";
 
 interface LayoutProps {
+  userEmail: string;
+  onSignOut: () => void;
   activeModule: ModuleId;
   onSelectModule: (m: ModuleId) => void;
   wallet: WalletState | null;
@@ -74,6 +77,8 @@ const MOBILE_TABS: NavItem[] = [
 ];
 
 export default function Layout({
+  userEmail,
+  onSignOut,
   activeModule,
   onSelectModule,
   wallet,
@@ -180,6 +185,14 @@ export default function Layout({
                 {wallet.text.totalUsable} crédits texte
               </button>
             )}
+            <button
+              onClick={onSignOut}
+              title={`Déconnexion — ${userEmail}`}
+              className="h-9 w-9 rounded-xl border border-[#E4E7EC] text-[#667085] hover:text-[#101828] hover:bg-[#F7F8FA] inline-flex items-center justify-center cursor-pointer"
+              aria-label="Se déconnecter"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
             <button
               onClick={onOpenAssistant}
               className="h-10 px-4 rounded-xl bg-[#0F766E] hover:bg-[#0D9488] text-white text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
