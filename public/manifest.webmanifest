@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Atelier Créateur — SaaS Chariow",
-  "short_name": "Atelier",
-  "description": "Compagnon tout-en-un pour les créateurs de produits numériques Chariow en Afrique francophone : contenu, ebooks, formations, studio d'images hors ligne, clients, élèves et rentabilité en FCFA.",
+  "name": "Chariows Studio",
+  "short_name": "Chariows",
+  "description": "Espace de création tout-en-un pour les créateurs de produits numériques Chariow en Afrique francophone : contenu, ebooks, formations, studio d'images hors ligne, clients, élèves et rentabilité en FCFA.",
   "lang": "fr",
   "start_url": "/",
   "scope": "/",
