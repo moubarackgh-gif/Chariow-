@@ -27,6 +27,7 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false);
   const [cloudReadyUserId, setCloudReadyUserId] = useState<string | null>(null);
   const [cloudLoadError, setCloudLoadError] = useState<string | null>(null);
+  const [saveStatus, setSaveStatus] = useState<"saved" | "saving" | "error">("saved");
   const [data, setData] = useState<AppData>(() => loadWorkspaceData());
   const [activeModule, setActiveModule] = useState<ModuleId>("dashboard");
   const [wallet, setWallet] = useState<WalletState | null>(null);
@@ -103,12 +104,40 @@ export default function App() {
   useEffect(() => {
     const userId = session?.user.id;
     if (!userId || cloudReadyUserId !== userId) return;
-    const timer = window.setTimeout(() => {
-      void saveCloudWorkspaceData(data, userId).catch((error) => {
-        console.error("Cloud workspace save failed:", error);
-      });
-    }, 1200);
-    return () => window.clearTimeout(timer);
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      if (!navigator.onLine) {
+        setSaveStatus("error");
+        return;
+      }
+      setSaveStatus("saving");
+      const delays = [0, 1500, 4000];
+      let lastError: unknown;
+      for (const delay of delays) {
+        if (delay) await new Promise((resolve) => window.setTimeout(resolve, delay));
+        if (cancelled) return;
+        if (!navigator.onLine) {
+          lastError = new Error("Connexion internet indisponible.");
+          break;
+        }
+        try {
+          await saveCloudWorkspaceData(data, userId);
+          if (!cancelled) setSaveStatus("saved");
+          return;
+        } catch (error) {
+          lastError = error;
+          console.error("Cloud workspace save attempt failed:", error);
+        }
+      }
+      if (!cancelled) {
+        setSaveStatus("error");
+        console.error("Cloud workspace save failed after retries:", lastError);
+      }
+    }, 900);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, [data, session?.user.id, cloudReadyUserId]);
 
   useEffect(() => {
@@ -235,6 +264,24 @@ export default function App() {
       wallet={wallet}
       onOpenAssistant={() => setAssistantOpen(true)}
     >
+      <div className="mb-4 flex items-center justify-end">
+        <div
+          role="status"
+          aria-live="polite"
+          className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-medium ${
+            saveStatus === "saved"
+              ? "border-[#D1FADF] bg-[#ECFDF3] text-[#027A48]"
+              : saveStatus === "saving"
+                ? "border-[#FEDF89] bg-[#FFFAEB] text-[#B54708]"
+                : "border-[#FECDCA] bg-[#FEF3F2] text-[#B42318]"
+          }`}
+        >
+          <span className={`h-1.5 w-1.5 rounded-full ${
+            saveStatus === "saved" ? "bg-[#12B76A]" : saveStatus === "saving" ? "bg-[#F79009]" : "bg-[#F04438]"
+          }`} />
+          {saveStatus === "saved" ? "Données synchronisées" : saveStatus === "saving" ? "Synchronisation…" : "Synchronisation à vérifier"}
+        </div>
+      </div>
       {activeModule === "dashboard" && (
         <DashboardView data={data} wallet={wallet} onNavigate={handleNavigate} />
       )}
