@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { Session } from "@supabase/supabase-js";
+import AuthScreen from "./components/AuthScreen";
+import { supabase } from "./lib/supabase";
 import type {
   AppData,
   ModuleId,
@@ -21,6 +24,8 @@ import BillingView from "./components/BillingView";
 import AssistantDrawer from "./components/AssistantDrawer";
 
 export default function App() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [authReady, setAuthReady] = useState(false);
   const [data, setData] = useState<AppData>(() => loadWorkspaceData());
   const [activeModule, setActiveModule] = useState<ModuleId>("dashboard");
   const [wallet, setWallet] = useState<WalletState | null>(null);
@@ -36,16 +41,32 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    saveWorkspaceData(data);
-  }, [data]);
+    let active = true;
+    supabase.auth.getSession().then(({ data: { session: current } }) => {
+      if (!active) return;
+      setSession(current);
+      if (current?.user.id) setData(loadWorkspaceData(current.user.id));
+      setAuthReady(true);
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, current) => {
+      setSession(current);
+      if (current?.user.id) setData(loadWorkspaceData(current.user.id));
+    });
+    return () => { active = false; subscription.unsubscribe(); };
+  }, []);
 
   useEffect(() => {
+    if (session?.user.id) saveWorkspaceData(data, session.user.id);
+  }, [data, session?.user.id]);
+
+  useEffect(() => {
+    if (!session) return;
     fetchWalletState()
       .then((w) => setWallet(w))
       .catch(() => {
         // Silent retry on next action if server is restarting
       });
-  }, []);
+  }, [session]);
 
   const contextSummary = useMemo(() => {
     if (activeModule === "image_studio") {
@@ -137,8 +158,14 @@ export default function App() {
     setActiveModule("image_studio");
   }, []);
 
+  const recoveryFlow = typeof window !== "undefined" && (window.location.hash.includes("type=recovery") || new URLSearchParams(window.location.search).get("auth") === "recovery");
+  if (!authReady) return <div className="min-h-screen bg-[#F7F8FA] grid place-items-center text-sm text-[#667085]">Préparation de votre espace…</div>;
+  if (!session || recoveryFlow) return <AuthScreen recoveryFlow={recoveryFlow} onComplete={() => { window.history.replaceState({}, document.title, window.location.pathname); }} />;
+
   return (
     <Layout
+      userEmail={session.user.email ?? ""}
+      onSignOut={() => { void supabase.auth.signOut(); }}
       activeModule={activeModule}
       onSelectModule={handleNavigate}
       wallet={wallet}
