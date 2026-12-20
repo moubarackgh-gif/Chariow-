@@ -41,7 +41,7 @@ export default function StudioWorkspace(props: StudioWorkspaceProps) {
   const totalLessons = courses.reduce((sum, course) => sum + course.modules.reduce((n, module) => n + module.lessons.length, 0), 0);
 
   return (
-    <div className="space-y-5">
+    <div className="w-full min-w-0 space-y-5">
       <section className="overflow-hidden rounded-2xl border border-[#DDE7E4] bg-white">
         <div className="bg-[#102B2A] px-5 py-6 text-white sm:px-7 sm:py-7">
           <div className="flex flex-wrap items-start justify-between gap-4">
