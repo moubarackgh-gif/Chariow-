@@ -1018,35 +1018,7 @@ export default function ImageStudioView({
         </div>
       )}
 
-      {/* TAB 2: AI IMAGE GENERATION & EDITING (DISABLED BY DEFAULT UNTIL REAL BENCHMARK) */}
-      {tab === "ai" && !wallet?.imageAiEnabled && (
-        <div className="bg-white border border-[#E4E7EC] rounded-xl p-6 sm:p-8 max-w-2xl space-y-4">
-          <h2 className="text-[17px] font-semibold text-[#101828]">
-            Génération et retouche d'images IA temporairement désactivées
-          </h2>
-          <p className="text-[14px] text-[#475467] leading-relaxed">
-            Conformément à la maîtrise stricte des coûts, les fonctions IA d'images restent désactivées tant que le coût réel du fournisseur n'a pas été testé et validé. Aucun crédit image gratuit n'est inclus dans les abonnements Standard et Premium, et aucun tarif de pack image n'est figé avant benchmark.
-          </p>
-          <p className="text-[13.5px] text-[#475467] leading-relaxed">
-            En attendant, vous pouvez importer vos propres photos, utiliser les modèles professionnels, créer des mockups livre/smartphone, appliquer des filtres, ajouter vos titres et prix en FCFA et exporter vos PNG gratuitement (0 crédit, fonctionne hors ligne).
-          </p>
-          <div className="flex flex-wrap gap-2 pt-1">
-            <button
-              onClick={() => setTab("editor")}
-              className="h-10 px-5 rounded-lg bg-[#0F766E] hover:bg-[#0D9488] text-white text-[13px] font-medium cursor-pointer"
-            >
-              Ouvrir l'éditeur classique (0 crédit)
-            </button>
-            <button
-              onClick={onGoToBilling}
-              className="h-10 px-4 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] hover:bg-[#EFF1F5] text-[#101828] text-[13px] font-medium cursor-pointer"
-            >
-              Voir les portefeuilles
-            </button>
-          </div>
-        </div>
-      )}
-
+      {/* TAB 2: FREE WORKERS AI TEST */}
       {tab === "ai" && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-6 bg-white border border-[#E4E7EC] rounded-xl p-6 space-y-4 text-[13.5px]">
