@@ -20,7 +20,8 @@ import ClientLoopView from "./components/ClientLoopView";
 import StudentTrackView from "./components/StudentTrackView";
 import ProfitBoardView from "./components/ProfitBoardView";
 import BillingView from "./components/BillingView";
-import AssistantDrawer from "./components/AssistantDrawer";\nimport AboutView from "./components/AboutView";
+import AssistantDrawer from "./components/AssistantDrawer";
+import AboutView from "./components/AboutView";
 
 export default function App() {
   const [session, setSession] = useState<import("./lib/supabase").AuthSession | null>(null);
@@ -392,7 +393,9 @@ export default function App() {
         />
       )}
 
-      {activeModule === "about" && <AboutView />}\n\n      {activeModule === "billing" && (
+      {activeModule === "about" && <AboutView />}
+
+      {activeModule === "billing" && (
         <BillingView
           data={data}
           wallet={wallet}
