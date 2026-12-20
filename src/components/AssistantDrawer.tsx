@@ -55,8 +55,8 @@ export default function AssistantDrawer({
   const [turns, setTurns] = useState<ChatTurn[]>([
     {
       role: "assistant",
-      text: "Posez une question courte ou demandez un texte prêt à utiliser (accroche, relance WhatsApp, plan). Les raccourcis de navigation sont gratuits ; chaque génération IA coûte 1 crédit texte.",
-      costLabel: "Contexte minimal actif",
+      text: "L’assistant IA texte est actif en mode test gratuit. Demandez un plan, une reformulation, une structure de formation ou un texte prêt à publier.",
+      costLabel: "Test gratuit · 8 demandes / 10 min",
     },
   ]);
   const [loading, setLoading] = useState(false);
@@ -109,13 +109,13 @@ export default function AssistantDrawer({
         context: contextSummary,
         weight: "light",
       });
-      onWalletUpdate(result.wallet);
+      if (result.wallet) onWalletUpdate(result.wallet);
       setTurns((prev) => [
         ...prev,
         {
           role: "assistant",
           text: result.text,
-          costLabel: `${result.creditsCharged} crédit texte · ~${result.costXofEst} FCFA`,
+          costLabel: result.mode === "test_gratuit" ? "Test gratuit · 0 crédit" : `${result.creditsCharged} crédit texte · ~${result.costXofEst} FCFA`,
         },
       ]);
     } catch (err) {
@@ -150,7 +150,7 @@ export default function AssistantDrawer({
               {wallet?.subCreditsFrozen && wallet.text.subscription > 0
                 ? ` (${wallet.text.subscription} gelés)`
                 : ""}{" "}
-              · 1 crédit / réponse courte
+              · Mode test gratuit
             </p>
           </div>
           <button
