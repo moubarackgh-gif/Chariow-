@@ -733,7 +733,7 @@ export default function ImageStudioView({
   };
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="w-full min-w-0 space-y-4 sm:space-y-6">
       {/* Mode Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1 p-1 bg-[#EFF1F5] rounded-lg">
