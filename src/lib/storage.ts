@@ -1,6 +1,7 @@
 import type { AppData } from "../types/app";
 
-const STORAGE_KEY = "atelier_createur_workspace_v1";
+const STORAGE_KEY = "chariows_studio_workspace_v2";
+const scopedKey = (userId?: string) => `${STORAGE_KEY}:${userId || "guest"}`;
 
 export function createStarterData(): AppData {
   const today = new Date().toISOString().slice(0, 10);
@@ -306,10 +307,10 @@ export function createStarterData(): AppData {
   };
 }
 
-export function loadWorkspaceData(): AppData {
+export function loadWorkspaceData(userId?: string): AppData {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return createStarterData();
+    const raw = localStorage.getItem(scopedKey(userId));
+    if (!raw) return createEmptyWorkspaceData();
     const parsed = JSON.parse(raw) as Partial<AppData>;
     const starter = createStarterData();
     return {
@@ -330,16 +331,22 @@ export function loadWorkspaceData(): AppData {
   }
 }
 
-export function saveWorkspaceData(data: AppData): void {
+export function saveWorkspaceData(data: AppData, userId?: string): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    localStorage.setItem(scopedKey(userId), JSON.stringify(data));
   } catch {
     // Quota localStorage dépassé (ex. nombreuses images lourdes dans la galerie)
   }
 }
 
-export function resetWorkspaceData(): AppData {
-  const starter = createStarterData();
-  saveWorkspaceData(starter);
+export function resetWorkspaceData(userId?: string): AppData {
+  const starter = createEmptyWorkspaceData();
+  saveWorkspaceData(starter, userId);
   return starter;
+}
+
+
+export function createEmptyWorkspaceData(): AppData {
+  const starter = createStarterData();
+  return { ...starter, profile: { displayName: "", country: "BJ", chariowStoreUrl: "" }, ideas: [], posts: [], ebooks: [], courses: [], studioAssets: [], contacts: [], enrollments: [], financeEntries: [] };
 }
