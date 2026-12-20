@@ -26,6 +26,7 @@ export default function App() {
   const [session, setSession] = useState<import("./lib/supabase").AuthSession | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [cloudReadyUserId, setCloudReadyUserId] = useState<string | null>(null);
+  const [cloudLoadError, setCloudLoadError] = useState<string | null>(null);
   const [data, setData] = useState<AppData>(() => loadWorkspaceData());
   const [activeModule, setActiveModule] = useState<ModuleId>("dashboard");
   const [wallet, setWallet] = useState<WalletState | null>(null);
@@ -58,6 +59,7 @@ export default function App() {
     let active = true;
     const userId = session?.user.id;
     setCloudReadyUserId(null);
+    setCloudLoadError(null);
     if (!userId) return () => { active = false; };
     (async () => {
       try {
@@ -86,15 +88,17 @@ export default function App() {
         if (active) setCloudReadyUserId(userId);
       } catch (error) {
         console.error("Cloud workspace hydration failed:", error);
+        if (active) setCloudLoadError(error instanceof Error ? error.message : "Synchronisation indisponible.");
       }
     })();
     return () => { active = false; };
   }, [session?.user.id]);
 
   useEffect(() => {
-    if (!session?.user.id) return;
-    saveWorkspaceData(data, session.user.id);
-  }, [data, session?.user.id]);
+    const userId = session?.user.id;
+    if (!userId || cloudReadyUserId !== userId) return;
+    saveWorkspaceData(data, userId);
+  }, [data, session?.user.id, cloudReadyUserId]);
 
   useEffect(() => {
     const userId = session?.user.id;
@@ -209,6 +213,18 @@ export default function App() {
   const recoveryFlow = typeof window !== "undefined" && (window.location.hash.includes("type=recovery") || new URLSearchParams(window.location.search).get("auth") === "recovery");
   if (!authReady) return <div className="min-h-screen bg-[#F7F8FA] grid place-items-center text-sm text-[#667085]">Préparation de votre espace…</div>;
   if (!session || recoveryFlow) return <AuthScreen recoveryFlow={recoveryFlow} onComplete={() => { window.history.replaceState({}, document.title, window.location.pathname); }} />;
+  if (cloudLoadError) return (
+    <div className="min-h-screen bg-[#F7F8FA] grid place-items-center p-6">
+      <div className="w-full max-w-md rounded-2xl border border-[#E4E7EC] bg-white p-6 text-center shadow-sm">
+        <div className="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-full bg-[#FEF3F2] text-[#B42318]">!</div>
+        <h1 className="text-lg font-semibold text-[#101828]">Synchronisation momentanément indisponible</h1>
+        <p className="mt-2 text-sm text-[#667085]">Nous n'avons pas pu vérifier vos données cloud. Pour protéger vos créations et éviter d'afficher un ancien espace, reconnectez-vous lorsque la connexion sera rétablie.</p>
+        <p className="mt-2 text-xs text-[#98A2B3]">{cloudLoadError}</p>
+        <button className="mt-5 w-full rounded-xl bg-[#101828] px-4 py-3 text-sm font-medium text-white" onClick={() => window.location.reload()}>Réessayer</button>
+      </div>
+    </div>
+  );
+  if (cloudReadyUserId !== session.user.id) return <div className="min-h-screen bg-[#F7F8FA] grid place-items-center text-sm text-[#667085]">Chargement sécurisé de votre espace…</div>;
 
   return (
     <Layout
