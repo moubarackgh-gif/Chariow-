@@ -24,7 +24,8 @@ import AssistantDrawer from "./components/AssistantDrawer";
 
 export default function App() {
   const [session, setSession] = useState<import("./lib/supabase").AuthSession | null>(null);
-  const [authReady, setAuthReady] = useState(false);\n  const [cloudReadyUserId, setCloudReadyUserId] = useState<string | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [cloudReadyUserId, setCloudReadyUserId] = useState<string | null>(null);
   const [data, setData] = useState<AppData>(() => loadWorkspaceData());
   const [activeModule, setActiveModule] = useState<ModuleId>("dashboard");
   const [wallet, setWallet] = useState<WalletState | null>(null);
