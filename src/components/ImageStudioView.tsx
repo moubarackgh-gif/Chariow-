@@ -1032,7 +1032,7 @@ export default function ImageStudioView({
             </div>
 
             <label className="block space-y-1">
-              <span className="text-[#475467]">Description de l'image ou de la retouche</span>
+              <span className="text-[#475467]">Décris le visuel à créer</span>
               <textarea
                 rows={4}
                 value={aiPrompt}
@@ -1058,7 +1058,7 @@ export default function ImageStudioView({
               </label>
 
               <div className="space-y-1 rounded-lg border border-dashed border-[#E4E7EC] bg-[#F8FAFC] px-3 py-2 text-[11.5px] text-[#667085]">
-                Génération à partir d'une description uniquement. La retouche d'une photo importée sera ajoutée dans une prochaine version.
+                Test actuel : création à partir d'une description uniquement. La retouche d'une photo importée n'est pas encore disponible.
               </div>
             </div>
 
