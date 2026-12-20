@@ -107,10 +107,12 @@ export async function generateAiImage(params: {
   aspectRatio: "1:1" | "3:4" | "4:3" | "9:16" | "16:9";
   sourceImageBase64?: string | null;
   sourceMimeType?: string | null;
-}): Promise<{ imageUrl: string; creditsCharged: number; costXofEst: number; wallet: WalletState }> {
+}): Promise<{ imageUrl: string; creditsCharged: number; costXofEst: number; wallet: WalletState | null; mode?: string }> {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new Error("Connecte-toi pour utiliser la génération IA.");
   const res = await fetch("/api/ai/image", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
     body: JSON.stringify({
       ...params,
       idempotencyKey: idempotencyKey(),
