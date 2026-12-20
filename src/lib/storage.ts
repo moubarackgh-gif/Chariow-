@@ -354,7 +354,7 @@ export function createEmptyWorkspaceData(): AppData {
  * Synchronisation du workspace : les données structurées sont conservées dans
  * Postgres. Les images dataURL restent locales pour préserver le quota Storage.
  */
-export async function loadCloudWorkspaceData(userId: string): Promise<AppData | null> {
+export async function loadCloudWorkspaceData(userId: string): Promise<{ data: AppData; revision: number } | null> {
   const { supabase } = await import("./supabase");
   const { data: { session } } = await supabase.auth.getSession();
   if (!session || session.user.id !== userId) throw new Error("Session invalide pour la synchronisation.");
@@ -365,7 +365,7 @@ export async function loadCloudWorkspaceData(userId: string): Promise<AppData | 
     { headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY || "sb_publishable_GzW2-uomhYdelZ1vo0-5TA_dC9sUXQd", Authorization: "Bearer " + session.access_token } }
   );
   if (!response.ok) throw new Error("Lecture cloud impossible (" + response.status + ").");
-  const rows = await response.json() as Array<{ workspace_data: Partial<AppData>; schema_version: number }>;
+  const rows = await response.json() as Array<{ workspace_data: Partial<AppData>; schema_version: number; revision: number }>;
   if (!rows.length || !rows[0].workspace_data) return null;
   const cloud = rows[0].workspace_data;
   const local = loadWorkspaceData(userId);
@@ -375,7 +375,7 @@ export async function loadCloudWorkspaceData(userId: string): Promise<AppData | 
     ...asset,
     dataUrl: asset.dataUrl || localAssets.get(asset.id)?.dataUrl || "",
   }));
-  return {
+  const data: AppData = {
     profile: cloud.profile ?? local.profile,
     ideas: Array.isArray(cloud.ideas) ? cloud.ideas : [],
     posts: Array.isArray(cloud.posts) ? cloud.posts : [],
@@ -386,11 +386,12 @@ export async function loadCloudWorkspaceData(userId: string): Promise<AppData | 
     enrollments: Array.isArray(cloud.enrollments) ? cloud.enrollments : [],
     financeEntries: Array.isArray(cloud.financeEntries) ? cloud.financeEntries : [],
   };
+  return { data, revision: Number(rows[0].revision) || 1 };
 }
 
 const cloudSaveQueues = new Map<string, Promise<void>>();
 
-export function saveCloudWorkspaceData(data: AppData, userId: string): Promise<void> {
+export function saveCloudWorkspaceData(data: AppData, userId: string, expectedRevision: number): Promise<number> {
   const previous = cloudSaveQueues.get(userId) ?? Promise.resolve();
   const current = previous.catch(() => undefined).then(async () => {
     const { supabase } = await import("./supabase");
@@ -405,25 +406,31 @@ export function saveCloudWorkspaceData(data: AppData, userId: string): Promise<v
       throw new Error("Espace cloud presque plein : réduis les textes ou archives avant la sauvegarde.");
     }
     const response = await fetch(
-      (import.meta.env.VITE_SUPABASE_URL || "https://vrpytytlosragvmfadev.supabase.co")
-        + "/rest/v1/user_workspaces?on_conflict=user_id",
+      (import.meta.env.VITE_SUPABASE_URL || "https://vrpytytlosragvmfadev.supabase.co") + "/rest/v1/rpc/save_user_workspace",
       {
         method: "POST",
         headers: {
           apikey: import.meta.env.VITE_SUPABASE_ANON_KEY || "sb_publishable_GzW2-uomhYdelZ1vo0-5TA_dC9sUXQd",
           Authorization: "Bearer " + session.access_token,
           "Content-Type": "application/json",
-          Prefer: "resolution=merge-duplicates,return=minimal",
         },
-        body: JSON.stringify({ user_id: userId, workspace_data: payload, schema_version: 1 }),
+        body: JSON.stringify({ p_user_id: userId, p_workspace_data: payload, p_expected_revision: expectedRevision }),
       }
     );
     if (!response.ok) {
       const detail = await response.text().catch(() => "");
       throw new Error("Sauvegarde cloud impossible (" + response.status + "). " + detail.slice(0, 180));
     }
+    const result = await response.json() as Array<{ save_status: string; current_revision: number }>;
+    const row = result[0];
+    if (!row || row.save_status !== "saved") {
+      const error = new Error("CONFLICT: Ce compte a été modifié depuis un autre appareil. Recharge l'espace pour récupérer la version cloud avant de continuer.");
+      (error as Error & { code?: string }).code = "WORKSPACE_CONFLICT";
+      throw error;
+    }
+    return Number(row.current_revision);
   });
-  cloudSaveQueues.set(userId, current);
+  cloudSaveQueues.set(userId, current.then(() => undefined));
   return current.finally(() => {
     if (cloudSaveQueues.get(userId) === current) cloudSaveQueues.delete(userId);
   });
