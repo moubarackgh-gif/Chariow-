@@ -348,3 +348,74 @@ export function createEmptyWorkspaceData(): AppData {
   const starter = createStarterData();
   return { ...starter, profile: { displayName: "", country: "BJ", chariowStoreUrl: "" }, ideas: [], posts: [], ebooks: [], courses: [], studioAssets: [], contacts: [], enrollments: [], financeEntries: [] };
 }
+
+
+/**
+ * Synchronisation du workspace : les données structurées sont conservées dans
+ * Postgres. Les images dataURL restent locales pour préserver le quota Storage.
+ */
+export async function loadCloudWorkspaceData(userId: string): Promise<AppData | null> {
+  const { supabase } = await import("./supabase");
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session || session.user.id !== userId) throw new Error("Session invalide pour la synchronisation.");
+  const response = await fetch(
+    (import.meta.env.VITE_SUPABASE_URL || "https://vrpytytlosragvmfadev.supabase.co")
+      + "/rest/v1/user_workspaces?user_id=eq." + encodeURIComponent(userId)
+      + "&select=workspace_data,schema_version&limit=1",
+    { headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY || "sb_publishable_GzW2-uomhYdelZ1vo0-5TA_dC9sUXQd", Authorization: "Bearer " + session.access_token } }
+  );
+  if (!response.ok) throw new Error("Lecture cloud impossible (" + response.status + ").");
+  const rows = await response.json() as Array<{ workspace_data: Partial<AppData>; schema_version: number }>;
+  if (!rows.length || !rows[0].workspace_data) return null;
+  const cloud = rows[0].workspace_data;
+  const local = loadWorkspaceData(userId);
+  const cloudAssets = Array.isArray(cloud.studioAssets) ? cloud.studioAssets : [];
+  const localAssets = new Map(local.studioAssets.map((asset) => [asset.id, asset]));
+  const mergedAssets = cloudAssets.map((asset) => ({
+    ...asset,
+    dataUrl: asset.dataUrl || localAssets.get(asset.id)?.dataUrl || "",
+  }));
+  return {
+    profile: cloud.profile ?? local.profile,
+    ideas: Array.isArray(cloud.ideas) ? cloud.ideas : [],
+    posts: Array.isArray(cloud.posts) ? cloud.posts : [],
+    ebooks: Array.isArray(cloud.ebooks) ? cloud.ebooks : [],
+    courses: Array.isArray(cloud.courses) ? cloud.courses : [],
+    studioAssets: mergedAssets,
+    contacts: Array.isArray(cloud.contacts) ? cloud.contacts : [],
+    enrollments: Array.isArray(cloud.enrollments) ? cloud.enrollments : [],
+    financeEntries: Array.isArray(cloud.financeEntries) ? cloud.financeEntries : [],
+  };
+}
+
+export async function saveCloudWorkspaceData(data: AppData, userId: string): Promise<void> {
+  const { supabase } = await import("./supabase");
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session || session.user.id !== userId) throw new Error("Session invalide pour la synchronisation.");
+  const payload: AppData = {
+    ...data,
+    studioAssets: data.studioAssets.map(({ dataUrl: _localImage, ...asset }) => ({ ...asset, dataUrl: "" })),
+  };
+  const serialized = JSON.stringify(payload);
+  if (new Blob([serialized]).size > 1_800_000) {
+    throw new Error("Espace cloud presque plein : réduis les textes ou archives avant la sauvegarde.");
+  }
+  const response = await fetch(
+    (import.meta.env.VITE_SUPABASE_URL || "https://vrpytytlosragvmfadev.supabase.co")
+      + "/rest/v1/user_workspaces?on_conflict=user_id",
+    {
+      method: "POST",
+      headers: {
+        apikey: import.meta.env.VITE_SUPABASE_ANON_KEY || "sb_publishable_GzW2-uomhYdelZ1vo0-5TA_dC9sUXQd",
+        Authorization: "Bearer " + session.access_token,
+        "Content-Type": "application/json",
+        Prefer: "resolution=merge-duplicates,return=minimal",
+      },
+      body: JSON.stringify({ user_id: userId, workspace_data: payload, schema_version: 1, updated_at: new Date().toISOString() }),
+    }
+  );
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new Error("Sauvegarde cloud impossible (" + response.status + "). " + detail.slice(0, 180));
+  }
+}
