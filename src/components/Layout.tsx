@@ -50,7 +50,7 @@ const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
       { id: "client_loop", label: "ClientLoop", icon: Users },
       { id: "student_track", label: "StudentTrack", icon: UserCheck },
       { id: "profit_board", label: "ProfitBoard", icon: LineChart },
-      { id: "billing", label: "Abonnement", icon: CreditCard },
+      { id: "billing", label: "Abonnement", icon: CreditCard },\n      { id: "about", label: "À propos", icon: Info },
     ],
   },
 ];
@@ -65,7 +65,7 @@ const MODULE_TITLES: Record<ModuleId, string> = {
   client_loop: "ClientLoop",
   student_track: "StudentTrack",
   profit_board: "ProfitBoard",
-  billing: "Abonnement & crédits",
+  billing: "Abonnement & crédits",\n  about: "À propos de Chariows Studio",
 };
 
 const MOBILE_TABS: NavItem[] = [
@@ -260,7 +260,7 @@ export default function Layout({
           />
           <div className="relative w-[272px] max-w-[84vw] bg-white h-full flex flex-col shadow-xl">
             <div className="h-14 px-5 flex items-center justify-between border-b border-[#E4E7EC]">
-              <span className="text-[16px] font-bold text-[#101828]">Chariows Studio</span>
+              <span className="flex items-center gap-2 text-[16px] font-bold text-[#101828]"><img src="/moubarack-gh-logo.svg" alt="" className="h-8 w-10 object-contain" />Chariows Studio</span>
               <button
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Fermer"
