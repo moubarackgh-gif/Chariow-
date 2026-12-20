@@ -26,12 +26,12 @@ export default function App() {
   const [wallet, setWallet] = useState<WalletState | null>(null);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [studioDraft, setStudioDraft] = useState<StudioDraftPayload | null>(null);
-  const [studioSection, setStudioSection] = useState<StudioSection>("ebooks");
+  const [studioSection, setStudioSection] = useState<StudioSection>("home");
 
   const handleNavigate = useCallback((module: ModuleId) => {
     if (module === "ebook_forge") { setStudioSection("ebooks"); setActiveModule("image_studio"); return; }
     if (module === "course_builder") { setStudioSection("courses"); setActiveModule("image_studio"); return; }
-    if (module === "image_studio") { setStudioSection("visuals"); setActiveModule("image_studio"); return; }
+    if (module === "image_studio") { setStudioSection("home"); setActiveModule("image_studio"); return; }
     setActiveModule(module);
   }, []);
 
