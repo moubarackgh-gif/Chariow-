@@ -391,7 +391,7 @@ export async function loadCloudWorkspaceData(userId: string): Promise<{ data: Ap
 
 const cloudSaveQueues = new Map<string, Promise<void>>();
 
-export function saveCloudWorkspaceData(data: AppData, userId: string, expectedRevision: number): Promise<number> {
+export function saveCloudWorkspaceData(data: AppData, userId: string, getExpectedRevision: () => number): Promise<number> {
   const previous = cloudSaveQueues.get(userId) ?? Promise.resolve();
   const current = previous.catch(() => undefined).then(async () => {
     const { supabase } = await import("./supabase");
@@ -405,6 +405,7 @@ export function saveCloudWorkspaceData(data: AppData, userId: string, expectedRe
     if (new Blob([serialized]).size > 1_800_000) {
       throw new Error("Espace cloud presque plein : réduis les textes ou archives avant la sauvegarde.");
     }
+    const expectedRevision = getExpectedRevision();
     const response = await fetch(
       (import.meta.env.VITE_SUPABASE_URL || "https://vrpytytlosragvmfadev.supabase.co") + "/rest/v1/rpc/save_user_workspace",
       {
@@ -430,8 +431,9 @@ export function saveCloudWorkspaceData(data: AppData, userId: string, expectedRe
     }
     return Number(row.current_revision);
   });
-  cloudSaveQueues.set(userId, current.then(() => undefined));
+  const queued = current.then(() => undefined, () => undefined);
+  cloudSaveQueues.set(userId, queued);
   return current.finally(() => {
-    if (cloudSaveQueues.get(userId) === current) cloudSaveQueues.delete(userId);
+    if (cloudSaveQueues.get(userId) === queued) cloudSaveQueues.delete(userId);
   });
 }
