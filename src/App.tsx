@@ -45,7 +45,10 @@ export default function App() {
     supabase.auth.getSession().then(({ data: { session: current } }) => {
       if (!active) return;
       setSession(current);
-      if (current?.user.id) setData(loadWorkspaceData(current.user.id));
+      if (current?.user.id) {
+        const workspace = loadWorkspaceData(current.user.id);
+        setData({ ...workspace, profile: { ...workspace.profile, displayName: workspace.profile.displayName || String(current.user.user_metadata?.full_name || "") } });
+      }
       setAuthReady(true);
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, current) => {
