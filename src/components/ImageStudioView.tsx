@@ -746,12 +746,14 @@ export default function ImageStudioView({
             Éditeur & Mockups (0 crédit)
           </button>
           <button
-            onClick={() => setTab("ai")}
-            className={`px-3.5 py-1.5 rounded-md text-[13px] font-medium whitespace-nowrap cursor-pointer ${
+            onClick={() => wallet?.imageAiEnabled && setTab("ai")}
+            disabled={!wallet?.imageAiEnabled}
+            title={!wallet?.imageAiEnabled ? "La génération d’images IA n’est pas encore activée." : "Ouvrir l’atelier de génération d’images"}
+            className={`px-3.5 py-1.5 rounded-md text-[13px] font-medium whitespace-nowrap ${
               tab === "ai" ? "bg-white text-[#101828] shadow-sm" : "text-[#475467]"
-            }`}
+            } ${!wallet?.imageAiEnabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}
           >
-            {wallet?.imageAiEnabled ? "Atelier IA (crédits image)" : "Atelier IA (en attente)"}
+            {wallet?.imageAiEnabled ? "Atelier IA image" : "IA image · bientôt"}
           </button>
           <button
             onClick={() => setTab("gallery")}
@@ -769,7 +771,7 @@ export default function ImageStudioView({
         >
           {wallet?.imageAiEnabled
             ? <>Portefeuille image : <strong>{wallet.image.total}</strong> crédit(s)</>
-            : "Image IA désactivée · 0 crédit inclus"}
+            : "IA texte gratuite active · génération d’images à venir"}
         </button>
       </div>
 
