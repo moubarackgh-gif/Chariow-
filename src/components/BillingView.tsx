@@ -9,6 +9,7 @@ import {
   formatXof,
 } from "../lib/format";
 import {
+  createSasPayCheckout,
   runExpirationCheck,
   simulateCancelSubscription,
   simulateLateGrace,
@@ -149,6 +150,9 @@ export default function BillingView({
 
   return (
     <div className="space-y-6">
+      <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3 text-[12.5px] leading-6 text-[#92400E]">
+        Mode test SasPay uniquement : aucun paiement réel. Les événements seront enregistrés, mais les abonnements et crédits ne seront pas encore activés automatiquement.
+      </div>
       {/* Unified Summary Strip */}
       <section className="bg-white border border-[#E4E7EC] rounded-xl grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#E4E7EC]">
         <div className="p-5">
@@ -305,7 +309,7 @@ export default function BillingView({
                       disabled={busy}
                       className="h-9 px-3.5 rounded-lg bg-[#101828] hover:bg-[#1D2939] disabled:opacity-45 text-white text-[12.5px] font-medium cursor-pointer"
                     >
-                      Ajouter
+                      Tester le paiement
                     </button>
                   </div>
                 </div>
