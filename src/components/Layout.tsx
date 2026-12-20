@@ -50,7 +50,8 @@ const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
       { id: "client_loop", label: "ClientLoop", icon: Users },
       { id: "student_track", label: "StudentTrack", icon: UserCheck },
       { id: "profit_board", label: "ProfitBoard", icon: LineChart },
-      { id: "billing", label: "Abonnement", icon: CreditCard },\n      { id: "about", label: "À propos", icon: Info },
+      { id: "billing", label: "Abonnement", icon: CreditCard },
+      { id: "about", label: "À propos", icon: Info },
     ],
   },
 ];
@@ -65,7 +66,8 @@ const MODULE_TITLES: Record<ModuleId, string> = {
   client_loop: "ClientLoop",
   student_track: "StudentTrack",
   profit_board: "ProfitBoard",
-  billing: "Abonnement & crédits",\n  about: "À propos de Chariows Studio",
+  billing: "Abonnement & crédits",
+  about: "À propos de Chariows Studio",
 };
 
 const MOBILE_TABS: NavItem[] = [
