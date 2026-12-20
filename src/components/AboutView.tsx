@@ -55,7 +55,7 @@ export default function AboutView() {
           <div className="max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#0F766E]">Paiements & abonnements</p>
             <h3 className="mt-2 text-xl font-semibold text-[#101828]">SasPay</h3>
-            <p className="mt-2 text-sm leading-6 text-[#475467]">SasPay propose une couche d’intégration pour connecter les paiements mobile money et cartes aux produits SaaS. L’activation des encaissements Chariows nécessite encore les identifiants API marchands et la configuration sécurisée des webhooks.</p>
+            <p className="mt-2 text-sm leading-6 text-[#475467]">SasPay propose une couche d’intégration pour connecter les paiements mobile money et cartes aux produits SaaS. Le parcours de paiement hébergé et la réception des notifications signées sont intégrés en environnement sandbox. Les paiements réels resteront verrouillés jusqu’à la livraison automatique et vérifiée des abonnements et crédits.</p>
           </div>
           <a href="https://www.saspay.me" target="_blank" rel="noreferrer" className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-[#B8D8D2] bg-white px-4 py-2.5 text-sm font-semibold text-[#0F766E] hover:bg-[#F8FFFD]">Visiter SasPay <ExternalLink className="h-4 w-4" /></a>
         </div>
