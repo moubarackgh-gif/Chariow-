@@ -13,6 +13,7 @@ import {
   WifiOff,
   X,
   LogOut,
+  Info,
 } from "lucide-react";
 import type { ModuleId, WalletState } from "../types/app";
 import { useOnlineStatus } from "../hooks/useOnlineStatus";
