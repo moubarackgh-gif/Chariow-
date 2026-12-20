@@ -38,7 +38,7 @@ const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
       { id: "dashboard", label: "Vue d'ensemble", icon: Home },
       { id: "product_genius", label: "ProductGenius", icon: Lightbulb },
       { id: "viral_content", label: "ViralContent", icon: Megaphone },
-      { id: "image_studio", label: "Studio", icon: ImageIcon },
+      { id: "image_studio", label: "Chariows Studio", icon: ImageIcon },
     ],
   },
   {
@@ -56,9 +56,9 @@ const MODULE_TITLES: Record<ModuleId, string> = {
   dashboard: "Vue d'ensemble",
   product_genius: "ProductGenius",
   viral_content: "ViralContent",
-  ebook_forge: "Studio",
-  course_builder: "Studio",
-  image_studio: "Studio",
+  ebook_forge: "Chariows Studio",
+  course_builder: "Chariows Studio",
+  image_studio: "Chariows Studio",
   client_loop: "ClientLoop",
   student_track: "StudentTrack",
   profit_board: "ProfitBoard",
@@ -67,7 +67,7 @@ const MODULE_TITLES: Record<ModuleId, string> = {
 
 const MOBILE_TABS: NavItem[] = [
   { id: "dashboard", label: "Accueil", icon: Home },
-  { id: "image_studio", label: "Studio", icon: ImageIcon },
+  { id: "image_studio", label: "Chariows Studio", icon: ImageIcon },
   { id: "product_genius", label: "Idées", icon: Lightbulb },
   { id: "client_loop", label: "Clients", icon: Users },
   { id: "profit_board", label: "Revenus", icon: LineChart },
@@ -98,7 +98,7 @@ export default function Layout({
             onClick={() => handleNavigate("dashboard")}
             className="text-[16px] font-bold tracking-tight text-[#101828] whitespace-nowrap cursor-pointer flex items-center gap-2"
           >
-            Atelier Créateur
+            Chariows Studio
           </button>
         </div>
 
@@ -247,7 +247,7 @@ export default function Layout({
           />
           <div className="relative w-[272px] max-w-[84vw] bg-white h-full flex flex-col shadow-xl">
             <div className="h-14 px-5 flex items-center justify-between border-b border-[#E4E7EC]">
-              <span className="text-[16px] font-bold text-[#101828]">Atelier Créateur</span>
+              <span className="text-[16px] font-bold text-[#101828]">Chariows Studio</span>
               <button
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Fermer"
