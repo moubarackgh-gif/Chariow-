@@ -28,6 +28,7 @@ export default function App() {
   const [cloudReadyUserId, setCloudReadyUserId] = useState<string | null>(null);
   const [cloudLoadError, setCloudLoadError] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<"saved" | "saving" | "error">("saved");
+  const [networkOnline, setNetworkOnline] = useState(() => typeof navigator === "undefined" ? true : navigator.onLine);
   const [data, setData] = useState<AppData>(() => loadWorkspaceData());
   const [activeModule, setActiveModule] = useState<ModuleId>("dashboard");
   const [wallet, setWallet] = useState<WalletState | null>(null);
@@ -40,6 +41,16 @@ export default function App() {
     if (module === "course_builder") { setStudioSection("courses"); setActiveModule("image_studio"); return; }
     if (module === "image_studio") { setStudioSection("home"); setActiveModule("image_studio"); return; }
     setActiveModule(module);
+  }, []);
+
+  useEffect(() => {
+    const updateNetwork = () => setNetworkOnline(navigator.onLine);
+    window.addEventListener("online", updateNetwork);
+    window.addEventListener("offline", updateNetwork);
+    return () => {
+      window.removeEventListener("online", updateNetwork);
+      window.removeEventListener("offline", updateNetwork);
+    };
   }, []);
 
   useEffect(() => {
@@ -99,14 +110,14 @@ export default function App() {
     const userId = session?.user.id;
     if (!userId || cloudReadyUserId !== userId) return;
     saveWorkspaceData(data, userId);
-  }, [data, session?.user.id, cloudReadyUserId]);
+  }, [data, session?.user.id, cloudReadyUserId, networkOnline]);
 
   useEffect(() => {
     const userId = session?.user.id;
     if (!userId || cloudReadyUserId !== userId) return;
     let cancelled = false;
     const timer = window.setTimeout(async () => {
-      if (!navigator.onLine) {
+      if (!networkOnline) {
         setSaveStatus("error");
         return;
       }
@@ -116,7 +127,7 @@ export default function App() {
       for (const delay of delays) {
         if (delay) await new Promise((resolve) => window.setTimeout(resolve, delay));
         if (cancelled) return;
-        if (!navigator.onLine) {
+        if (!networkOnline) {
           lastError = new Error("Connexion internet indisponible.");
           break;
         }
