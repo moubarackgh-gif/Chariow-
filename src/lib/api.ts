@@ -80,7 +80,7 @@ export async function generateAiText(params: {
   prompt: string;
   context?: string;
   weight?: "light" | "medium" | "long";
-}): Promise<{ text: string; creditsCharged: number; costXofEst: number; wallet: WalletState }> {
+}): Promise<{ text: string; creditsCharged: number; costXofEst: number; wallet: WalletState | null; mode?: string }> {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) throw new Error("Connecte-toi pour utiliser l’assistant IA.");
   const res = await fetch("/api/ai/text", {
