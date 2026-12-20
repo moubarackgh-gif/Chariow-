@@ -8,7 +8,8 @@ export type ModuleId =
   | "client_loop"
   | "student_track"
   | "profit_board"
-  | "billing"\n  | "about";
+  | "billing"
+  | "about";
 
 export type CountryCode = "BJ" | "CI" | "SN" | "TG" | "BF" | "ML" | "CM" | "NE";
 
