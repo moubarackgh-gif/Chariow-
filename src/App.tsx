@@ -8,7 +8,7 @@ import type {
   StudioDraftPayload,
   WalletState,
 } from "./types/app";
-import { loadWorkspaceData, loadCloudWorkspaceData, saveCloudWorkspaceData, resetWorkspaceData, saveWorkspaceData } from "./lib/storage";
+import { loadWorkspaceData, loadCloudWorkspaceData, saveCloudWorkspaceData, resetWorkspaceData, saveWorkspaceData, listCloudWorkspaceVersions, loadCloudWorkspaceVersion, type CloudWorkspaceVersion } from "./lib/storage";
 import { fetchWalletState } from "./lib/api";
 import { makeId } from "./lib/format";
 import Layout from "./components/Layout";
@@ -30,6 +30,10 @@ export default function App() {
   const [saveStatus, setSaveStatus] = useState<"saved" | "saving" | "error" | "conflict">("saving");
   const cloudRevisionRef = useRef(0);
   const [networkOnline, setNetworkOnline] = useState(() => typeof navigator === "undefined" ? true : navigator.onLine);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyRows, setHistoryRows] = useState<CloudWorkspaceVersion[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState("");
   const [data, setData] = useState<AppData>(() => loadWorkspaceData());
   const [activeModule, setActiveModule] = useState<ModuleId>("dashboard");
   const [wallet, setWallet] = useState<WalletState | null>(null);
@@ -284,7 +288,17 @@ export default function App() {
       wallet={wallet}
       onOpenAssistant={() => setAssistantOpen(true)}
     >
-      <div className="mb-4 flex items-center justify-end">
+      <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
+        <button type="button" onClick={async () => {
+          setHistoryOpen(true);
+          setHistoryLoading(true);
+          setHistoryError("");
+          try { setHistoryRows(await listCloudWorkspaceVersions(session.user.id)); }
+          catch (error) { setHistoryError(error instanceof Error ? error.message : "Historique indisponible."); }
+          finally { setHistoryLoading(false); }
+        }} className="rounded-full border border-[#D0D5DD] bg-white px-3 py-1.5 text-[11px] font-medium text-[#344054] hover:bg-[#F9FAFB]">
+          Historique des versions
+        </button>
         <div
           role="status"
           aria-live="polite"
@@ -389,6 +403,42 @@ export default function App() {
         />
       )}
 
+      {historyOpen && (
+        <div className="fixed inset-0 z-[100] flex items-end justify-center bg-[#101828]/50 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="history-title">
+          <div className="max-h-[82vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h2 id="history-title" className="text-lg font-semibold text-[#101828]">Historique des créations</h2>
+                <p className="mt-1 text-xs text-[#667085]">Jusqu’aux 25 dernières versions cloud de votre espace.</p>
+              </div>
+              <button type="button" onClick={() => setHistoryOpen(false)} className="rounded-full px-3 py-2 text-sm text-[#667085] hover:bg-[#F2F4F7]">Fermer</button>
+            </div>
+            {historyLoading && <p className="py-8 text-center text-sm text-[#667085]">Chargement de l’historique…</p>}
+            {historyError && <p className="mt-4 rounded-xl bg-[#FEF3F2] p-3 text-sm text-[#B42318]">{historyError}</p>}
+            {!historyLoading && !historyError && historyRows.length === 0 && <p className="py-8 text-center text-sm text-[#667085]">Aucune ancienne version enregistrée pour le moment. Les versions apparaîtront après les prochaines sauvegardes.</p>}
+            <div className="mt-4 space-y-2">
+              {historyRows.map((version) => (
+                <div key={version.revision} className="flex items-center justify-between gap-3 rounded-2xl border border-[#EAECF0] p-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[#344054]">Version {version.revision}</p>
+                    <p className="text-xs text-[#667085]">{new Date(version.created_at).toLocaleString("fr-FR")}</p>
+                  </div>
+                  <button type="button" onClick={async () => {
+                    if (!window.confirm("Restaurer cette version ? Votre version actuelle sera conservée dans l’historique avant la restauration.")) return;
+                    try {
+                      const restored = await loadCloudWorkspaceVersion(session.user.id, version.revision);
+                      setData(restored);
+                      setHistoryOpen(false);
+                      setSaveStatus("saving");
+                    } catch (error) { setHistoryError(error instanceof Error ? error.message : "Restauration impossible."); }
+                  }} className="shrink-0 rounded-xl bg-[#087E70] px-3 py-2 text-xs font-semibold text-white hover:bg-[#06695E]">Restaurer</button>
+                </div>
+              ))}
+            </div>
+            <p className="mt-4 text-[11px] leading-relaxed text-[#98A2B3]">La restauration remplace le contenu courant. Les images conservées uniquement sur cet appareil peuvent ne pas être disponibles sur un autre appareil.</p>
+          </div>
+        </div>
+      )}
       <AssistantDrawer
         open={assistantOpen}
         onClose={() => setAssistantOpen(false)}
