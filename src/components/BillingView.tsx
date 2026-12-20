@@ -270,7 +270,7 @@ export default function BillingView({
                     className="h-10 px-4 rounded-lg bg-[#0F766E] hover:bg-[#0D9488] disabled:opacity-45 text-white text-[13px] font-medium inline-flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
-                    <span>Payer avec SasPay</span>
+                    <span>Tester avec SasPay</span>
                   </button>
                 </div>
               );
