@@ -12,8 +12,6 @@ import {
   runExpirationCheck,
   simulateCancelSubscription,
   simulateLateGrace,
-  simulatePackPurchase,
-  simulatePlanRenewal,
 } from "../lib/api";
 
 interface BillingViewProps {
@@ -55,35 +53,15 @@ export default function BillingView({
   const [confirmReset, setConfirmReset] = useState(false);
   const [showSimulator, setShowSimulator] = useState(false);
 
-  const handleRenew = async (planCode: "standard" | "premium") => {
+  const startCheckout = async (productCode: string) => {
     setBusy(true);
     setNotice(null);
     try {
-      const res = await simulatePlanRenewal(planCode);
-      onWalletUpdate(res.wallet);
-      const cap = planCode === "standard" ? 200 : 500;
-      const alloc = planCode === "standard" ? 100 : 250;
-      setNotice(
-        `Renouvellement ${planCode === "standard" ? "Standard" : "Premium"} : MIN(${res.kept ?? 0} + ${alloc}, ${cap}) = ${res.newBalance ?? res.wallet.text.subscription}` +
-          (res.clipped ? ` (surplus écrêté : ${res.clipped})` : ".")
-      );
+      const checkout = await createSasPayCheckout(productCode);
+      setNotice(checkout.mode === "sandbox" ? "Ouverture du paiement SasPay de test…" : "Ouverture du paiement SasPay…");
+      window.location.assign(checkout.checkoutUrl);
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : "Erreur de simulation.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleBuyPack = async (packId: string) => {
-    setBusy(true);
-    setNotice(null);
-    try {
-      const updated = await simulatePackPurchase(packId);
-      onWalletUpdate(updated);
-      setNotice("Lot texte ajouté dans « Achetés » (validité 12 mois, ordre FEFO).");
-    } catch (err) {
-      setNotice(err instanceof Error ? err.message : "Erreur de simulation.");
-    } finally {
+      setNotice(err instanceof Error ? err.message : "Impossible de démarrer le paiement.");
       setBusy(false);
     }
   };
@@ -287,12 +265,12 @@ export default function BillingView({
                     </ul>
                   </div>
                   <button
-                    onClick={() => handleRenew(plan.code)}
+                    onClick={() => startCheckout(plan.code)}
                     disabled={busy}
                     className="h-10 px-4 rounded-lg bg-[#0F766E] hover:bg-[#0D9488] disabled:opacity-45 text-white text-[13px] font-medium inline-flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
-                    <span>Simuler renouvellement</span>
+                    <span>Payer avec SasPay</span>
                   </button>
                 </div>
               );
@@ -323,7 +301,7 @@ export default function BillingView({
                       {formatXof(pack.priceXof)}
                     </span>
                     <button
-                      onClick={() => handleBuyPack(pack.id)}
+                      onClick={() => startCheckout(pack.id)}
                       disabled={busy}
                       className="h-9 px-3.5 rounded-lg bg-[#101828] hover:bg-[#1D2939] disabled:opacity-45 text-white text-[12.5px] font-medium cursor-pointer"
                     >
