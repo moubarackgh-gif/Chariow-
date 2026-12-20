@@ -95,7 +95,7 @@ export default function Layout({
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F8FA] text-[#101828] flex flex-col lg:flex-row">
+    <div className="w-full min-w-0 min-h-screen bg-[#F7F8FA] text-[#101828] flex flex-col lg:flex-row">
       {/* Desktop Sidebar — unified, 2 calm groups */}
       <aside className="hidden lg:flex lg:flex-col lg:w-[252px] lg:fixed lg:inset-y-0 lg:left-0 bg-white border-r border-[#E4E7EC] z-30">
         <div className="h-16 px-5 flex items-center border-b border-[#E4E7EC]">
@@ -161,7 +161,7 @@ export default function Layout({
       </aside>
 
       {/* Main Column */}
-      <div className="flex-1 lg:pl-[252px] flex flex-col min-w-0">
+      <div className="w-full min-w-0 flex-1 lg:pl-[252px] flex flex-col">
         <header className="sticky top-0 z-20 h-16 bg-white/95 backdrop-blur-sm border-b border-[#E4E7EC] px-4 lg:px-7 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
@@ -222,7 +222,7 @@ export default function Layout({
           </div>
         )}
 
-        <main className="flex-1 px-4 py-5 lg:px-7 lg:py-7 pb-24 lg:pb-10 max-w-[1280px] w-full mx-auto min-w-0">
+        <main className="flex-1 px-4 py-5 lg:px-7 lg:py-7 pb-24 lg:pb-10 w-full max-w-[1280px] mx-auto min-w-0">
           {children}
         </main>
       </div>
