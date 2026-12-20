@@ -98,7 +98,7 @@ export default function App() {
             },
           };
           setData(initial);
-          cloudRevisionRef.current = await saveCloudWorkspaceData(initial, userId, 0);
+          cloudRevisionRef.current = await saveCloudWorkspaceData(initial, userId, () => 0);
         }
         if (active) setCloudReadyUserId(userId);
       } catch (error) {
@@ -125,7 +125,6 @@ export default function App() {
         return;
       }
       setSaveStatus("saving");
-      const expectedRevision = cloudRevisionRef.current;
       const delays = [0, 1500, 4000];
       let lastError: unknown;
       for (const delay of delays) {
@@ -136,7 +135,7 @@ export default function App() {
           break;
         }
         try {
-          const nextRevision = await saveCloudWorkspaceData(data, userId, expectedRevision);
+          const nextRevision = await saveCloudWorkspaceData(data, userId, () => cloudRevisionRef.current);
           cloudRevisionRef.current = nextRevision;
           if (!cancelled) setSaveStatus("saved");
           return;
