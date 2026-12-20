@@ -23,7 +23,8 @@ export async function onRequestPost({ request, env }: { request: Request; env: E
   if (!env.SASPAY_API_KEY || !env.SUPABASE_SERVICE_ROLE_KEY) {
     return Response.json({ error: "Configuration SasPay incomplète : les clés doivent être ajoutées aux secrets Cloudflare avant tout paiement." }, { status: 503 });
   }
-  const mode = env.SASPAY_ENV === "live" ? "live" : "sandbox";
+  const mode = "sandbox"; // Live désactivé tant que l’activation des droits après paiement n’est pas finalisée.
+  if (env.SASPAY_ENV === "live") return Response.json({ error: "Les paiements réels sont verrouillés jusqu’à la validation de la livraison automatique des abonnements et crédits." }, { status: 403 });
   if ((mode === "sandbox" && !env.SASPAY_API_KEY.startsWith("sk_test_")) || (mode === "live" && !env.SASPAY_API_KEY.startsWith("sk_live_"))) {
     return Response.json({ error: "La clé SasPay ne correspond pas à l'environnement sélectionné. Paiement bloqué par sécurité." }, { status: 503 });
   }
