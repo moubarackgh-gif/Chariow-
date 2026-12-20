@@ -314,20 +314,18 @@ export function loadWorkspaceData(userId?: string): AppData {
     const parsed = JSON.parse(raw) as Partial<AppData>;
     const starter = createStarterData();
     return {
-      profile: parsed.profile ?? starter.profile,
-      ideas: Array.isArray(parsed.ideas) ? parsed.ideas : starter.ideas,
-      posts: Array.isArray(parsed.posts) ? parsed.posts : starter.posts,
-      ebooks: Array.isArray(parsed.ebooks) ? parsed.ebooks : starter.ebooks,
-      courses: Array.isArray(parsed.courses) ? parsed.courses : starter.courses,
+      profile: parsed.profile ?? { displayName: "", country: "BJ", chariowStoreUrl: "" },
+      ideas: Array.isArray(parsed.ideas) ? parsed.ideas : [],
+      posts: Array.isArray(parsed.posts) ? parsed.posts : [],
+      ebooks: Array.isArray(parsed.ebooks) ? parsed.ebooks : [],
+      courses: Array.isArray(parsed.courses) ? parsed.courses : [],
       studioAssets: Array.isArray(parsed.studioAssets) ? parsed.studioAssets : [],
-      contacts: Array.isArray(parsed.contacts) ? parsed.contacts : starter.contacts,
-      enrollments: Array.isArray(parsed.enrollments) ? parsed.enrollments : starter.enrollments,
-      financeEntries: Array.isArray(parsed.financeEntries)
-        ? parsed.financeEntries
-        : starter.financeEntries,
+      contacts: Array.isArray(parsed.contacts) ? parsed.contacts : [],
+      enrollments: Array.isArray(parsed.enrollments) ? parsed.enrollments : [],
+      financeEntries: Array.isArray(parsed.financeEntries) ? parsed.financeEntries : [],
     };
   } catch {
-    return createStarterData();
+    return createEmptyWorkspaceData();
   }
 }
 
