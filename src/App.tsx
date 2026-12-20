@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { Session } from "@supabase/supabase-js";
 import AuthScreen from "./components/AuthScreen";
 import { supabase } from "./lib/supabase";
 import type {
@@ -24,7 +23,7 @@ import BillingView from "./components/BillingView";
 import AssistantDrawer from "./components/AssistantDrawer";
 
 export default function App() {
-  const [session, setSession] = useState<Session | null>(null);
+  const [session, setSession] = useState<import("./lib/supabase").AuthSession | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [data, setData] = useState<AppData>(() => loadWorkspaceData());
   const [activeModule, setActiveModule] = useState<ModuleId>("dashboard");
