@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" role="img" aria-labelledby="title desc">
+<title id="title">Moubarack GH</title><desc id="desc">Monogramme MG noir et or et signature Moubarack GH.</desc>
+<rect width="640" height="420" rx="28" fill="#fff"/>
+<g fill="#171717">
+<path d="M132 242V82h42l74 92 74-92h42v160h-43V146l-73 88-73-88v96z"/>
+<path d="M394 82h85c62 0 102 31 102 81s-40 79-102 79h-85v-40h84c36 0 57-14 57-39s-21-41-57-41h-84z"/>
+</g>
+<path d="M92 282C208 190 355 109 536 56c-73 51-134 104-186 160-56 61-133 112-229 151 49-34 91-63 128-88" fill="none" stroke="#C79A3B" stroke-width="19" stroke-linecap="round"/>
+<path d="M120 318l37-14-18 35z" fill="#C79A3B"/>
+<text x="320" y="386" text-anchor="middle" font-family="Arial,sans-serif" font-size="49" font-weight="800" letter-spacing="1" fill="#171717">MOUBARACK <tspan fill="#C79A3B">GH</tspan></text>
+</svg>
