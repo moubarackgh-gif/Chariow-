@@ -9,6 +9,23 @@ const SUPABASE_KEY = "sb_publishable_GzW2-uomhYdelZ1vo0-5TA_dC9sUXQd";
 const usageWindows = new Map<string, { startedAt: number; count: number }>();
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_REQUESTS_PER_WINDOW = 8;
+const MODEL = "@cf/meta/llama-3.1-8b-fast-v2";
+
+function responseText(result: any): string {
+  const candidates = [
+    result?.response,
+    result?.result?.response,
+    result?.choices?.[0]?.message?.content,
+    result?.result?.choices?.[0]?.message?.content,
+  ];
+  return candidates.find((value) => typeof value === "string" && value.trim())?.trim() || "";
+}
+
+function providerStatus(error: unknown): number {
+  const message = String(error instanceof Error ? error.message : error).toLowerCase();
+  if (/429|rate.?limit|too many requests|quota exceeded|capacity/i.test(message)) return 429;
+  return 503;
+}
 
 export async function onRequestPost(context: { request: Request; env: Env }): Promise<Response> {
   const { request, env } = context;
@@ -23,6 +40,22 @@ export async function onRequestPost(context: { request: Request; env: Env }): Pr
   const user = await identity.json() as { id?: string };
   if (!user.id) return Response.json({ error: "Compte utilisateur non vérifié." }, { status: 401 });
 
+  if (!env.AI || typeof env.AI.run !== "function") {
+    console.error("[Chariows AI] Binding AI absent sur cette instance.");
+    return Response.json({ error: "Le service IA n'est pas configuré sur ce déploiement." }, { status: 503 });
+  }
+
+  let body: any;
+  try { body = await request.json(); } catch {
+    return Response.json({ error: "Requête invalide." }, { status: 400 });
+  }
+  const prompt = String(body?.prompt || "").trim();
+  const contextText = String(body?.context || "").trim().slice(0, 1200);
+  const weight = body?.weight === "long" ? "long" : body?.weight === "medium" ? "medium" : "light";
+  if (!prompt || prompt.length > 4000) {
+    return Response.json({ error: "La demande doit contenir entre 1 et 4 000 caractères." }, { status: 400 });
+  }
+
   const now = Date.now();
   const usage = usageWindows.get(user.id);
   if (!usage || now - usage.startedAt >= WINDOW_MS) {
@@ -36,17 +69,6 @@ export async function onRequestPost(context: { request: Request; env: Env }): Pr
     usage.count += 1;
   }
 
-  if (!env.AI || typeof env.AI.run !== "function") {
-    return Response.json({ error: "Le service IA n'est pas configuré sur ce déploiement." }, { status: 503 });
-  }
-
-  let body: any;
-  try { body = await request.json(); } catch { return Response.json({ error: "Requête invalide." }, { status: 400 }); }
-  const prompt = String(body?.prompt || "").trim();
-  const contextText = String(body?.context || "").trim().slice(0, 1200);
-  const weight = body?.weight === "long" ? "long" : body?.weight === "medium" ? "medium" : "light";
-  if (!prompt || prompt.length > 4000) return Response.json({ error: "La demande doit contenir entre 1 et 4 000 caractères." }, { status: 400 });
-
   const length = weight === "long" ? 1100 : weight === "medium" ? 650 : 350;
   const system = [
     "Tu es l'assistant de Chariows Studio, un atelier destiné aux créateurs de produits numériques en Afrique francophone.",
@@ -55,14 +77,18 @@ export async function onRequestPost(context: { request: Request; env: Env }): Pr
     "Ne prétends jamais avoir effectué une action externe. Respecte la demande et fournis un résultat directement exploitable.",
     "Contexte de l'espace de travail : " + contextText,
   ].join("\n");
+
   try {
-    const result = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+    const result = await env.AI.run(MODEL, {
       messages: [{ role: "system", content: system }, { role: "user", content: prompt }],
       max_tokens: length,
       temperature: 0.65,
     });
-    const text = String(result?.response || result?.result?.response || "").trim();
-    if (!text) throw new Error("EMPTY_OUTPUT");
+    const text = responseText(result);
+    if (!text) {
+      console.error("[Chariows AI] Réponse vide ou format inattendu.", JSON.stringify(result).slice(0, 1500));
+      return Response.json({ error: "Le moteur IA a répondu sans texte. Réessaie avec une demande plus courte." }, { status: 502 });
+    }
     return Response.json({
       text,
       creditsCharged: 0,
@@ -70,9 +96,24 @@ export async function onRequestPost(context: { request: Request; env: Env }): Pr
       wallet: null,
       mode: "test_gratuit",
       provider: "cloudflare-workers-ai",
-      model: "@cf/meta/llama-3.1-8b-instruct",
+      model: MODEL,
     });
-  } catch {
-    return Response.json({ error: "Le quota IA gratuit est temporairement indisponible. Réessaie plus tard." }, { status: 503 });
+  } catch (error) {
+    const status = providerStatus(error);
+    console.error("[Chariows AI] Échec Workers AI.", {
+      model: MODEL,
+      status,
+      message: String(error instanceof Error ? error.message : error).slice(0, 1000),
+    });
+    if (status === 429) {
+      return Response.json(
+        { error: "Le moteur IA est momentanément saturé. Attends quelques instants puis réessaie." },
+        { status: 429, headers: { "Retry-After": "30" } }
+      );
+    }
+    return Response.json(
+      { error: "Le moteur IA rencontre un problème temporaire. Réessaie dans quelques instants." },
+      { status: 503 }
+    );
   }
 }
