@@ -710,7 +710,7 @@ export default function ImageStudioView({
         sourceImageBase64: sourceImgBase64,
         sourceMimeType: sourceImgMime,
       });
-      onWalletUpdate(res.wallet);
+      if (res.wallet) onWalletUpdate(res.wallet);
       setAiGeneratedUrl(res.imageUrl);
       onChangeAssets([
         {
@@ -746,14 +746,13 @@ export default function ImageStudioView({
             Éditeur & Mockups (0 crédit)
           </button>
           <button
-            onClick={() => wallet?.imageAiEnabled && setTab("ai")}
-            disabled={!wallet?.imageAiEnabled}
-            title={!wallet?.imageAiEnabled ? "La génération d’images IA n’est pas encore activée." : "Ouvrir l’atelier de génération d’images"}
+            onClick={() => setTab("ai")}
+            title="Ouvrir l’atelier de génération d’images"
             className={`px-3.5 py-1.5 rounded-md text-[13px] font-medium whitespace-nowrap ${
               tab === "ai" ? "bg-white text-[#101828] shadow-sm" : "text-[#475467]"
-            } ${!wallet?.imageAiEnabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}
+            } cursor-pointer`}
           >
-            {wallet?.imageAiEnabled ? "Atelier IA image" : "IA image · bientôt"}
+            Atelier IA image · test gratuit
           </button>
           <button
             onClick={() => setTab("gallery")}
@@ -771,7 +770,7 @@ export default function ImageStudioView({
         >
           {wallet?.imageAiEnabled
             ? <>Portefeuille image : <strong>{wallet.image.total}</strong> crédit(s)</>
-            : "IA texte gratuite active · génération d’images à venir"}
+            : "IA texte et image · mode test gratuit"}
         </button>
       </div>
 
@@ -1048,15 +1047,15 @@ export default function ImageStudioView({
         </div>
       )}
 
-      {tab === "ai" && wallet?.imageAiEnabled && (
+      {tab === "ai" && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-6 bg-white border border-[#E4E7EC] rounded-xl p-6 space-y-4 text-[13.5px]">
             <div>
               <h2 className="text-[16px] font-semibold text-[#101828]">
-                Générer ou modifier une image avec l'IA
+                Générer un visuel avec l'IA
               </h2>
               <p className="mt-1 text-[13px] text-[#475467]">
-                Utilise uniquement votre portefeuille <strong>Image</strong> (les crédits texte ne sont jamais débités). Ajoutez vos titres français nets ensuite dans l'éditeur sans IA.
+                Mode test gratuit : aucune consommation de crédit Chariows. Le quota de test est limité à 2 images toutes les 10 minutes. Ajoutez ensuite vos titres français dans l'éditeur classique.
               </p>
             </div>
 
@@ -1086,45 +1085,16 @@ export default function ImageStudioView({
                 </select>
               </label>
 
-              <div className="space-y-1">
-                <span className="text-[#475467] block">Image à modifier (optionnel)</span>
-                <label className="h-10 px-3 rounded-lg border border-dashed border-[#D0D5DD] flex items-center justify-center gap-1.5 text-[12.5px] text-[#475467] cursor-pointer hover:bg-[#F7F8FA]">
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>{sourceImgUrl ? "Image chargée" : "Importer photo"}</span>
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    className="hidden"
-                    onChange={handleUploadAiSource}
-                  />
-                </label>
+              <div className="space-y-1 rounded-lg border border-dashed border-[#E4E7EC] bg-[#F8FAFC] px-3 py-2 text-[11.5px] text-[#667085]">
+                Génération à partir d'une description uniquement. La retouche d'une photo importée sera ajoutée dans une prochaine version.
               </div>
             </div>
 
-            {sourceImgUrl && (
-              <div className="flex items-center justify-between bg-[#F7F8FA] rounded-lg p-2.5 border border-[#E4E7EC]">
-                <img
-                  src={sourceImgUrl}
-                  alt="Image source importée"
-                  className="h-12 w-12 rounded object-cover"
-                />
-                <span className="text-[12px] text-[#475467]">Mode édition · 2 crédits image</span>
-                <button
-                  onClick={() => {
-                    setSourceImgUrl(null);
-                    setSourceImgBase64(null);
-                    setSourceImgMime(null);
-                  }}
-                  className="text-[12px] text-[#B91C1C] cursor-pointer"
-                >
-                  Retirer
-                </button>
-              </div>
-            )}
+
 
             <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
               <span className="text-[12.5px] text-[#667085] tabular-nums">
-                Coût : <strong>{sourceImgBase64 ? 2 : 1} crédit(s) image</strong>
+                Coût : <strong>0 crédit Chariows · quota de test</strong>
               </span>
               <button
                 onClick={handleGenerateAiImage}
@@ -1174,7 +1144,7 @@ export default function ImageStudioView({
               </>
             ) : (
               <p className="text-[13.5px] text-[#667085] text-center max-w-[34ch]">
-                Votre visuel IA apparaîtra ici. Pensez à vérifier que votre solde image est suffisant avant de lancer.
+                Votre visuel IA apparaîtra ici. La génération utilise le quota gratuit Workers AI, sans débiter votre portefeuille Chariows.
               </p>
             )}
           </div>
