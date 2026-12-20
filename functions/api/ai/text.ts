@@ -1,0 +1,53 @@
+interface Env {
+  AI: { run: (model: string, input: Record<string, unknown>) => Promise<any> };
+}
+
+const SUPABASE_URL = "https://vrpytytlosragvmfadev.supabase.co";
+const SUPABASE_KEY = "sb_publishable_GzW2-uomhYdelZ1vo0-5TA_dC9sUXQd";
+
+export async function onRequestPost(context: { request: Request; env: Env }): Promise<Response> {
+  const { request, env } = context;
+  const auth = request.headers.get("Authorization") || "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+  if (!token) return Response.json({ error: "Connexion requise." }, { status: 401 });
+
+  const identity = await fetch(SUPABASE_URL + "/auth/v1/user", {
+    headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + token },
+  });
+  if (!identity.ok) return Response.json({ error: "Session expirée. Reconnecte-toi." }, { status: 401 });
+
+  let body: any;
+  try { body = await request.json(); } catch { return Response.json({ error: "Requête invalide." }, { status: 400 }); }
+  const prompt = String(body?.prompt || "").trim();
+  const contextText = String(body?.context || "").trim().slice(0, 1200);
+  const weight = body?.weight === "long" ? "long" : body?.weight === "medium" ? "medium" : "light";
+  if (!prompt || prompt.length > 4000) return Response.json({ error: "La demande doit contenir entre 1 et 4 000 caractères." }, { status: 400 });
+
+  const length = weight === "long" ? 1100 : weight === "medium" ? 650 : 350;
+  const system = [
+    "Tu es l'assistant de Chariows Studio, un atelier destiné aux créateurs de produits numériques en Afrique francophone.",
+    "Réponds en français clair, direct, naturel et concret. Utilise le FCFA quand un prix est nécessaire. Tiens compte de WhatsApp, Mobile Money et des réalités des entrepreneurs africains.",
+    "Aide à structurer et transformer des contenus existants en ebooks, formations, coaching et supports vendables. Évite le jargon, les généralités et les promesses irréalistes.",
+    "Ne prétends jamais avoir effectué une action externe. Respecte la demande et fournis un résultat directement exploitable.",
+    "Contexte de l'espace de travail : " + contextText,
+  ].join("\n");
+  try {
+    const result = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+      messages: [{ role: "system", content: system }, { role: "user", content: prompt }],
+      max_tokens: length,
+      temperature: 0.65,
+    });
+    const text = String(result?.response || result?.result?.response || "").trim();
+    if (!text) throw new Error("EMPTY_OUTPUT");
+    return Response.json({
+      text,
+      creditsCharged: 0,
+      costXofEst: 0,
+      wallet: null,
+      provider: "cloudflare-workers-ai",
+      model: "@cf/meta/llama-3.1-8b-instruct",
+    });
+  } catch {
+    return Response.json({ error: "Le quota IA gratuit est temporairement indisponible. Réessaie plus tard." }, { status: 503 });
+  }
+}
