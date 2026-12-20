@@ -65,7 +65,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 html { scroll-behavior: smooth; }
-body { min-width: 320px; margin: 0; }
+body { width: 100%; min-width: 320px; margin: 0; }\n#root { width: 100%; min-height: 100vh; }
 button, a, input, select, textarea { transition: background-color .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
   outline: 3px solid color-mix(in srgb, var(--color-accent) 32%, transparent);
