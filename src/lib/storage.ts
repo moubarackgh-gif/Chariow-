@@ -388,34 +388,43 @@ export async function loadCloudWorkspaceData(userId: string): Promise<AppData | 
   };
 }
 
-export async function saveCloudWorkspaceData(data: AppData, userId: string): Promise<void> {
-  const { supabase } = await import("./supabase");
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session || session.user.id !== userId) throw new Error("Session invalide pour la synchronisation.");
-  const payload: AppData = {
-    ...data,
-    studioAssets: data.studioAssets.map(({ dataUrl: _localImage, ...asset }) => ({ ...asset, dataUrl: "" })),
-  };
-  const serialized = JSON.stringify(payload);
-  if (new Blob([serialized]).size > 1_800_000) {
-    throw new Error("Espace cloud presque plein : réduis les textes ou archives avant la sauvegarde.");
-  }
-  const response = await fetch(
-    (import.meta.env.VITE_SUPABASE_URL || "https://vrpytytlosragvmfadev.supabase.co")
-      + "/rest/v1/user_workspaces?on_conflict=user_id",
-    {
-      method: "POST",
-      headers: {
-        apikey: import.meta.env.VITE_SUPABASE_ANON_KEY || "sb_publishable_GzW2-uomhYdelZ1vo0-5TA_dC9sUXQd",
-        Authorization: "Bearer " + session.access_token,
-        "Content-Type": "application/json",
-        Prefer: "resolution=merge-duplicates,return=minimal",
-      },
-      body: JSON.stringify({ user_id: userId, workspace_data: payload, schema_version: 1, updated_at: new Date().toISOString() }),
+const cloudSaveQueues = new Map<string, Promise<void>>();
+
+export function saveCloudWorkspaceData(data: AppData, userId: string): Promise<void> {
+  const previous = cloudSaveQueues.get(userId) ?? Promise.resolve();
+  const current = previous.catch(() => undefined).then(async () => {
+    const { supabase } = await import("./supabase");
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session || session.user.id !== userId) throw new Error("Session invalide pour la synchronisation.");
+    const payload: AppData = {
+      ...data,
+      studioAssets: data.studioAssets.map(({ dataUrl: _localImage, ...asset }) => ({ ...asset, dataUrl: "" })),
+    };
+    const serialized = JSON.stringify(payload);
+    if (new Blob([serialized]).size > 1_800_000) {
+      throw new Error("Espace cloud presque plein : réduis les textes ou archives avant la sauvegarde.");
     }
-  );
-  if (!response.ok) {
-    const detail = await response.text().catch(() => "");
-    throw new Error("Sauvegarde cloud impossible (" + response.status + "). " + detail.slice(0, 180));
-  }
+    const response = await fetch(
+      (import.meta.env.VITE_SUPABASE_URL || "https://vrpytytlosragvmfadev.supabase.co")
+        + "/rest/v1/user_workspaces?on_conflict=user_id",
+      {
+        method: "POST",
+        headers: {
+          apikey: import.meta.env.VITE_SUPABASE_ANON_KEY || "sb_publishable_GzW2-uomhYdelZ1vo0-5TA_dC9sUXQd",
+          Authorization: "Bearer " + session.access_token,
+          "Content-Type": "application/json",
+          Prefer: "resolution=merge-duplicates,return=minimal",
+        },
+        body: JSON.stringify({ user_id: userId, workspace_data: payload, schema_version: 1 }),
+      }
+    );
+    if (!response.ok) {
+      const detail = await response.text().catch(() => "");
+      throw new Error("Sauvegarde cloud impossible (" + response.status + "). " + detail.slice(0, 180));
+    }
+  });
+  cloudSaveQueues.set(userId, current);
+  return current.finally(() => {
+    if (cloudSaveQueues.get(userId) === current) cloudSaveQueues.delete(userId);
+  });
 }
