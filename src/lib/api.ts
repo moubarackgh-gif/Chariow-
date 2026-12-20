@@ -128,3 +128,16 @@ export async function generateAiImage(params: {
   }
   return data;
 }
+
+export async function createSasPayCheckout(productCode: string): Promise<{ checkoutUrl: string; orderId: string; mode: "sandbox" | "live" }> {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new Error("Connecte-toi pour effectuer un paiement.");
+  const res = await fetch("/api/payments/checkout", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+    body: JSON.stringify({ productCode }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Impossible de démarrer le paiement SasPay.");
+  return data;
+}
