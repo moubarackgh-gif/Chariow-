@@ -5,6 +5,11 @@ interface Env {
 const SUPABASE_URL = "https://vrpytytlosragvmfadev.supabase.co";
 const SUPABASE_KEY = "sb_publishable_GzW2-uomhYdelZ1vo0-5TA_dC9sUXQd";
 
+// Limitation de test par compte (best-effort par instance Pages).
+const usageWindows = new Map<string, { startedAt: number; count: number }>();
+const WINDOW_MS = 10 * 60 * 1000;
+const MAX_REQUESTS_PER_WINDOW = 8;
+
 export async function onRequestPost(context: { request: Request; env: Env }): Promise<Response> {
   const { request, env } = context;
   const auth = request.headers.get("Authorization") || "";
@@ -15,6 +20,25 @@ export async function onRequestPost(context: { request: Request; env: Env }): Pr
     headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + token },
   });
   if (!identity.ok) return Response.json({ error: "Session expirée. Reconnecte-toi." }, { status: 401 });
+  const user = await identity.json() as { id?: string };
+  if (!user.id) return Response.json({ error: "Compte utilisateur non vérifié." }, { status: 401 });
+
+  const now = Date.now();
+  const usage = usageWindows.get(user.id);
+  if (!usage || now - usage.startedAt >= WINDOW_MS) {
+    usageWindows.set(user.id, { startedAt: now, count: 1 });
+  } else if (usage.count >= MAX_REQUESTS_PER_WINDOW) {
+    return Response.json(
+      { error: "Limite de test atteinte : 8 demandes toutes les 10 minutes. Réessaie un peu plus tard." },
+      { status: 429, headers: { "Retry-After": String(Math.ceil((WINDOW_MS - (now - usage.startedAt)) / 1000)) } }
+    );
+  } else {
+    usage.count += 1;
+  }
+
+  if (!env.AI || typeof env.AI.run !== "function") {
+    return Response.json({ error: "Le service IA n'est pas configuré sur ce déploiement." }, { status: 503 });
+  }
 
   let body: any;
   try { body = await request.json(); } catch { return Response.json({ error: "Requête invalide." }, { status: 400 }); }
@@ -44,6 +68,7 @@ export async function onRequestPost(context: { request: Request; env: Env }): Pr
       creditsCharged: 0,
       costXofEst: 0,
       wallet: null,
+      mode: "test_gratuit",
       provider: "cloudflare-workers-ai",
       model: "@cf/meta/llama-3.1-8b-instruct",
     });
