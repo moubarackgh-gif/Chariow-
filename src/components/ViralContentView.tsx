@@ -8,7 +8,7 @@ interface ViralContentViewProps {
   posts: ContentPost[];
   defaultChariowUrl: string;
   onChangePosts: (posts: ContentPost[]) => void;
-  onWalletUpdate: (w: WalletState) => void;
+  onWalletUpdate: (w: WalletState | null) => void;
 }
 
 const CHANNEL_LABELS: Record<SocialChannel, string> = {
