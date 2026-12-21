@@ -40,7 +40,7 @@ interface StudioWorkspaceProps {
   onChangeAssets: (assets: StudioAsset[]) => void;
   onSendToStudio: (draft: StudioDraftPayload) => void;
   wallet: WalletState | null;
-  onWalletUpdate: (wallet: WalletState) => void;
+  onWalletUpdate: (wallet: WalletState | null) => void;
   onGoToBilling: () => void;
 }
 
