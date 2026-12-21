@@ -95,6 +95,10 @@ const ready = typeof window !== "undefined" ? initializeFromUrl() : Promise.reso
 
 export const supabase = {
   auth: {
+    async refreshSession() {
+      const session = await refreshSession();
+      return { data: { session } };
+    },
     async getSession() {
       await ready;
       let session = currentSession || readSaved();
