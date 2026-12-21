@@ -94,7 +94,7 @@ export default function Layout({
   const handleNavigate = (id: ModuleId) => {
     onSelectModule(id);
     setMobileMenuOpen(false);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: "auto" });
   };
 
   return (
@@ -198,10 +198,11 @@ export default function Layout({
             </button>
             <button
               onClick={onOpenAssistant}
-              className="h-10 px-4 rounded-xl bg-[#0F766E] hover:bg-[#0D9488] text-white text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+              aria-label="Ouvrir l’assistant IA"
+              className="h-10 px-2 sm:px-4 rounded-xl bg-[#0F766E] hover:bg-[#0D9488] text-white text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
             >
               <MessageSquareText className="w-4 h-4 shrink-0" />
-              <span>Assistant IA</span>
+              <span className="hidden sm:inline">Assistant IA</span>
             </button>
           </div>
         </header>
@@ -225,7 +226,7 @@ export default function Layout({
           </div>
         )}
 
-        <main className="flex-1 px-4 py-5 lg:px-7 lg:py-7 pb-24 lg:pb-10 w-full max-w-[1280px] mx-auto min-w-0">
+        <main className="flex-1 px-3 py-5 sm:px-4 lg:px-7 lg:py-7 pb-28 lg:pb-10 w-full max-w-[1280px] mx-auto min-w-0 [overflow-wrap:anywhere]">
           {children}
         </main>
       </div>
