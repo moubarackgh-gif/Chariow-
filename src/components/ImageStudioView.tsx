@@ -439,17 +439,19 @@ export default function ImageStudioView({
         c.fillText(badgeText.trim(), x + 14, y + bh / 2 + 1);
       }
 
-      // Title
-      c.fillStyle = ink;
-      c.textBaseline = "top";
-      const titleSize = Math.max(28, Math.round(w * 0.11));
-      c.font = `700 ${titleSize}px "Plus Jakarta Sans", sans-serif`;
-      const titleLines = wrapText(c, title || "Votre titre", w).slice(0, 4);
+      // Main title (blank when editing an imported image).
       let ty = y + h * 0.28;
-      titleLines.forEach((line) => {
-        c.fillText(line, x, ty);
-        ty += titleSize * 1.14;
-      });
+      if (title.trim()) {
+        c.fillStyle = ink;
+        c.textBaseline = "top";
+        const titleSize = Math.max(28, Math.round(w * 0.11));
+        c.font = `700 ${titleSize}px "Plus Jakarta Sans", sans-serif`;
+        const titleLines = wrapText(c, title, w).slice(0, 4);
+        titleLines.forEach((line) => {
+          c.fillText(line, x, ty);
+          ty += titleSize * 1.14;
+        });
+      }
 
       // Subtitle
       if (subtitle.trim()) {
@@ -765,6 +767,8 @@ export default function ImageStudioView({
 
   const handleReconstructImage = async () => {
     if (!maskHasMarks || inpaintLoading || maskMode) return;
+    const approved = window.confirm("Cette reconstruction utilise FLUX Fill Pro, un service tiers facturé environ 0,05 $ par image. Aucun crédit Chariows ne sera débité. Continuer ?");
+    if (!approved) return;
     setInpaintLoading(true); setImageEditError(null);
     try {
       const image = await prepareImageForReconstruction();
