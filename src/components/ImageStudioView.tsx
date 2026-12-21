@@ -759,10 +759,15 @@ export default function ImageStudioView({
   };
 
   const addRecognizedTextLayer = () => {
-    if (!ocrText.trim()) return;
+    const lines = ocrText.split(/\n+/).map((line) => line.trim()).filter(Boolean).slice(0, 16);
+    if (!lines.length) return;
     pushUndo();
-    const layer: TextLayer = { id: makeId("layer"), text: ocrText.trim(), x: 0.5, y: 0.5, size: 34, color: "#FFFFFF", weight: "700", align: "center", fontFamily: "Plus Jakarta Sans", italic: false, outlineColor: "#101828", outlineWidth: 2 };
-    setTextLayers((prev) => [...prev, layer]); setSelectedLayerId(layer.id); setMaskMode(false);
+    const layers = lines.map((text, index): TextLayer => ({
+      id: makeId("layer"), text, x: 0.5, y: Math.min(0.9, 0.28 + index * 0.055),
+      size: 34, color: "#FFFFFF", weight: "700", align: "center",
+      fontFamily: "Plus Jakarta Sans", italic: false, outlineColor: "#101828", outlineWidth: 2,
+    }));
+    setTextLayers((prev) => [...prev, ...layers]); setSelectedLayerId(layers[0].id); setMaskMode(false);
   };
 
   const handleReconstructImage = async () => {
@@ -962,7 +967,7 @@ export default function ImageStudioView({
               <p className="text-[10px] leading-4 text-[#8A5A13]">FLUX Fill Pro est un service tiers payant : environ 0,05 $ par reconstruction, hors taxes éventuelles. Aucun crédit Chariows n'est débité. Vérifie le coût avant chaque essai.</p>
               <div className="border-t border-[#D7E9E1] pt-3 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-[11px] font-semibold text-[#102B2A]">Lecture du texte par IA</p><p className="text-[10px] text-[#667085]">Transcris les textes visibles pour les réécrire facilement. Analyse facturée selon les tarifs Workers AI, sans crédit Chariows.</p></div><button type="button" onClick={handleReadImageText} disabled={!bgUrl || ocrLoading} className="h-8 rounded-lg border border-[#B7D7CC] bg-white px-3 text-[10px] font-semibold text-[#087568]">{ocrLoading ? "Lecture…" : "Lire les textes"}</button></div>
-                {ocrText && <><textarea value={ocrText} onChange={e => setOcrText(e.target.value)} rows={4} className="w-full rounded-lg border border-[#D0D5DD] bg-white p-2 text-[12px]" /><button type="button" onClick={addRecognizedTextLayer} className="h-8 rounded-lg border border-[#B7D7CC] bg-white px-3 text-[10px] font-semibold text-[#087568]">Ajouter ce texte comme calque modifiable</button></>}
+                {ocrText && <><textarea value={ocrText} onChange={e => setOcrText(e.target.value)} rows={4} className="w-full rounded-lg border border-[#D0D5DD] bg-white p-2 text-[12px]" /><button type="button" onClick={addRecognizedTextLayer} className="h-8 rounded-lg border border-[#B7D7CC] bg-white px-3 text-[10px] font-semibold text-[#087568]">Ajouter chaque ligne comme calque modifiable</button></>}
               </div>
               {imageEditError && <p className="rounded-lg border border-red-200 bg-red-50 p-2 text-[11px] text-red-700">{imageEditError}</p>}
             </section>
