@@ -1,15 +1,12 @@
 import type { CountryCode } from "../types/app";
 
-export const COUNTRY_LABELS: Record<CountryCode, string> = {
-  BJ: "Bénin",
-  CI: "Côte d'Ivoire",
-  SN: "Sénégal",
-  TG: "Togo",
-  BF: "Burkina Faso",
-  ML: "Mali",
-  CM: "Cameroun",
-  NE: "Niger",
-};
+// ISO 3166-1 alpha-2 countries and territories, grouped for the selector.
+export const AFRICA_CODES = "DZ AO BJ BW BF BI CV CM CF TD KM CG CD DJ EG GQ ER SZ ET GA GM GH GN GW CI KE LS LR LY MG MW ML MR MU MA MZ NA NE NG RW ST SN SC SL SO ZA SS SD TZ TG TN UG ZM ZW".split(" ");
+const OTHER_CODES = "AF AL AD AG AR AM AU AT AZ BS BH BD BB BY BE BZ BT BO BA BR BN BG CA CL CN CO CR HR CU CY CZ DK DM DO EC SV EE FJ FI FR GE DE GR GD GT GY HT HN HU IS IN ID IR IQ IE IL IT JM JP JO KZ KW KG LA LV LB LI LT LU MY MV MT MX MD MC MN ME MM NP NL NZ NI KP MK NO OM PK PA PG PY PE PH PL PT QA RO RU SM SA RS SG SK SI SB KR ES LK PS SR SE CH SY TW TJ TH TL TR TM UA AE GB US UY UZ VU VA VE VN YE".split(" ");
+const regionNames = new Intl.DisplayNames(["fr"], { type: "region" });
+export const COUNTRY_LABELS: Record<CountryCode, string> = Object.fromEntries(
+  ["AFRICA", ...AFRICA_CODES, ...OTHER_CODES].map(code => [code, code === "AFRICA" ? "Afrique entière" : regionNames.of(code) || code])
+);
 
 export function formatXof(amount: number): string {
   const safe = Number.isFinite(amount) ? Math.round(amount) : 0;
