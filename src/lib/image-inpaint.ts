@@ -2,6 +2,7 @@ const MODEL_URL = "https://huggingface.co/othytenk/lama-int4-int8/resolve/b52ebb
 const MODEL_CACHE = "chariows-lama-model-v1";
 const MODEL_KEY = new Request(MODEL_URL);
 let runtimeSession: any = null;
+let runtimeOrt: any = null;
 let runtimeKind: "webgpu" | "wasm" | null = null;
 let sessionPromise: Promise<{ ort: any; session: any; kind: "webgpu" | "wasm" }> | null = null;
 
@@ -15,7 +16,7 @@ async function getModelBuffer(onStatus: (status: string) => void): Promise<Array
     if (!response.ok) throw new Error("Téléchargement du moteur impossible. Vérifie ta connexion puis réessaie.");
     const clone = response.clone();
     const buffer = await response.arrayBuffer();
-    await cache.put(MODEL_KEY, clone);
+    try { await cache.put(MODEL_KEY, clone); } catch { /* Storage quota: use this download for the current session. */ }
     return buffer;
   }
   onStatus("Téléchargement du modèle LaMa…");
@@ -25,7 +26,7 @@ async function getModelBuffer(onStatus: (status: string) => void): Promise<Array
 }
 
 async function getSession(onStatus: (status: string) => void) {
-  if (runtimeSession && runtimeKind) return { ort: await import("onnxruntime-web"), session: runtimeSession, kind: runtimeKind };
+  if (runtimeSession && runtimeKind && runtimeOrt) return { ort: runtimeOrt, session: runtimeSession, kind: runtimeKind };
   if (sessionPromise) return sessionPromise;
   sessionPromise = (async () => {
     const model = await getModelBuffer(onStatus);
@@ -37,7 +38,7 @@ async function getSession(onStatus: (status: string) => void) {
         extra: { session: { disable_quant_qdq: "1" } },
         graphOptimizationLevel: "all",
       });
-      runtimeSession = session; runtimeKind = "webgpu";
+      runtimeSession = session; runtimeKind = "webgpu"; runtimeOrt = ort;
       return { ort, session, kind: "webgpu" as const };
     } catch {
       onStatus("GPU non compatible : activation du mode CPU…");
@@ -47,7 +48,7 @@ async function getSession(onStatus: (status: string) => void) {
         extra: { session: { disable_quant_qdq: "1" } },
         graphOptimizationLevel: "all",
       });
-      runtimeSession = session; runtimeKind = "wasm";
+      runtimeSession = session; runtimeKind = "wasm"; runtimeOrt = ort;
       return { ort, session, kind: "wasm" as const };
     }
   })();
