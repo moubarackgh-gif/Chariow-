@@ -11,7 +11,7 @@ export type ModuleId =
   | "billing"
   | "about";
 
-export type CountryCode = "BJ" | "CI" | "SN" | "TG" | "BF" | "ML" | "CM" | "NE";
+export type CountryCode = string;
 
 export type SubscriptionStatus =
   | "active"
