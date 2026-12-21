@@ -714,7 +714,7 @@ export default function ImageStudioView({
       setTitle(""); setSubtitle(""); setBadgeText(""); setFooterText("");
       setTextLayers([]); setImageLayers([]); setShapeLayers([]);
       setSelectedLayerId(null); setSelectedImageLayerId(null); setSelectedShapeLayerId(null);
-      setMaskMode(false); setMaskHasMarks(false); setOcrText("");
+      setMaskMode(false); setMaskHasMarks(false); setOcrText(""); clearRemovalMask();
       const ratio = compressed.width / compressed.height;
       const choices = [{ id: "3:4" as const, r: .75 }, { id: "1:1" as const, r: 1 }, { id: "9:16" as const, r: .5625 }, { id: "16:9" as const, r: 16/9 }];
       choices.sort((a,b)=>Math.abs(a.r-ratio)-Math.abs(b.r-ratio));
