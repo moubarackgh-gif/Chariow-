@@ -16,7 +16,7 @@ interface ClientLoopViewProps {
   contacts: Contact[];
   onChangeContacts: (contacts: Contact[]) => void;
   onAddFinanceEntry: (entry: FinanceEntry) => void;
-  onWalletUpdate: (w: WalletState) => void;
+  onWalletUpdate: (w: WalletState | null) => void;
 }
 
 export default function ClientLoopView({
