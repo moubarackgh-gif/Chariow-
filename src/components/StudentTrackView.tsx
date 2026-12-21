@@ -9,7 +9,7 @@ interface StudentTrackViewProps {
   courses: CourseProject[];
   enrollments: Enrollment[];
   onChangeEnrollments: (enrollments: Enrollment[]) => void;
-  onWalletUpdate: (w: WalletState) => void;
+  onWalletUpdate: (w: WalletState | null) => void;
 }
 
 export default function StudentTrackView({
