@@ -6,7 +6,7 @@ export default function AboutView() {
       <section className="relative overflow-hidden rounded-3xl bg-[#111827] px-6 py-9 text-white sm:px-10 sm:py-12">
         <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-[#C69A42]/15 blur-3xl" />
         <div className="relative flex flex-col items-start gap-7 sm:flex-row sm:items-center">
-          <img src="/moubarack-gh-logo.svg" alt="Logo Moubarack GH" className="h-28 w-40 rounded-xl bg-white object-contain p-2 sm:h-36 sm:w-52" />
+          <div className="shrink-0 text-xs font-semibold uppercase tracking-[0.2em] text-[#E5C77D]">By Moubarack GH</div>
           <div className="max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#D6B56D]">À propos du projet</p>
             <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Créer mieux. Structurer plus vite. Développer son activité.</h2>
@@ -61,7 +61,7 @@ export default function AboutView() {
         </div>
       </section>
 
-      <footer className="pb-4 text-center text-xs text-[#98A2B3]">Chariows Studio · Édité par Moubarack GH · « Ensemble construisons notre futur. »</footer>
+      <footer className="pb-4 text-center text-xs text-[#98A2B3]">Chariows Studio · By Moubarack GH · « Ensemble construisons notre futur. »</footer>
     </div>
   );
 }
