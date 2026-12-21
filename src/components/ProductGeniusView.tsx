@@ -9,7 +9,7 @@ interface ProductGeniusViewProps {
   onChangeIdeas: (ideas: ProductIdea[]) => void;
   onConvertToEbook: (idea: ProductIdea) => void;
   onConvertToCourse: (idea: ProductIdea) => void;
-  onWalletUpdate: (w: WalletState) => void;
+  onWalletUpdate: (w: WalletState | null) => void;
 }
 
 type PgTab = "ideas" | "brainstorm" | "calculator";
