@@ -141,3 +141,21 @@ export async function createSasPayCheckout(productCode: string): Promise<{ check
   if (!res.ok) throw new Error(data.error || "Impossible de démarrer le paiement SasPay.");
   return data;
 }
+
+export async function reconstructImageText(params: { image: string; mask: string }): Promise<{ imageUrl: string; provider: string; model: string }> {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new Error("Connecte-toi pour reconstruire cette image.");
+  const res = await fetch("/api/ai/image-inpaint", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify(params) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "La reconstruction de l'image a échoué.");
+  return data;
+}
+
+export async function readImageText(image: string): Promise<{ text: string }> {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new Error("Connecte-toi pour analyser cette image.");
+  const res = await fetch("/api/ai/image-ocr", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ image }) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "La lecture du texte a échoué.");
+  return data;
+}
