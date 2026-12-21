@@ -70,14 +70,14 @@ const sections = [
   ]}
 ];
 
-export default function UserGuide() {
+export default function UserGuide({ onClose }: { onClose: () => void }) {
   const [expanded, setExpanded] = useState<number | null>(0);
   return (
     <div className="fixed inset-0 z-[90] bg-[#101828]/55 p-0 sm:p-5 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="user-guide-title">
       <section className="w-full max-w-3xl max-h-[94dvh] sm:max-h-[88vh] overflow-hidden rounded-t-3xl sm:rounded-3xl bg-[#F8FAFC] shadow-2xl flex flex-col">
         <header className="shrink-0 bg-[#102B2A] text-white px-5 py-4 flex items-center justify-between gap-3">
           <div><p className="text-[10px] uppercase tracking-[.18em] text-[#8DD8C8]">Centre d’aide</p><h2 id="user-guide-title" className="text-xl font-bold">Guide complet de Chariows Studio</h2><p className="mt-1 text-xs text-white/70">Retrouvez les fonctions et les étapes essentielles.</p></div>
-          <button type="button" aria-label="Fermer le guide" onClick={() => window.dispatchEvent(new CustomEvent("chariows:close-guide"))} className="h-10 w-10 shrink-0 rounded-xl bg-white/10 grid place-items-center"><X className="h-5 w-5"/></button>
+          <button type="button" aria-label="Fermer le guide" onClick={onClose} className="h-10 w-10 shrink-0 rounded-xl bg-white/10 grid place-items-center"><X className="h-5 w-5"/></button>
         </header>
         <div className="overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-3">
           <div className="rounded-2xl border border-[#DDE7E4] bg-white p-4"><p className="text-sm font-semibold text-[#102B2A]">Conseil de démarrage</p><p className="mt-1 text-sm leading-6 text-[#475467]">Commencez par enregistrer une idée dans ProductGenius, convertissez-la en ebook ou en formation, préparez vos visuels, puis organisez la communication, les clients et les chiffres dans les modules dédiés.</p></div>
