@@ -354,15 +354,36 @@ export function createEmptyWorkspaceData(): AppData {
  * Synchronisation du workspace : les données structurées sont conservées dans
  * Postgres. Les images dataURL restent locales pour préserver le quota Storage.
  */
-export async function loadCloudWorkspaceData(userId: string): Promise<{ data: AppData; revision: number } | null> {
+
+const CLOUD_SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || "https://vrpytytlosragvmfadev.supabase.co";
+const CLOUD_SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || "sb_publishable_GzW2-uomhYdelZ1vo0-5TA_dC9sUXQd";
+
+/** Rejoue une requête cloud une seule fois après renouvellement du jeton si l'API répond 401. */
+async function cloudFetch(url: string, init: RequestInit = {}, userId: string): Promise<Response> {
   const { supabase } = await import("./supabase");
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session || session.user.id !== userId) throw new Error("Session invalide pour la synchronisation.");
-  const response = await fetch(
-    (import.meta.env.VITE_SUPABASE_URL || "https://vrpytytlosragvmfadev.supabase.co")
-      + "/rest/v1/user_workspaces?user_id=eq." + encodeURIComponent(userId)
-      + "&select=workspace_data,schema_version,revision&limit=1",
-    { headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY || "sb_publishable_GzW2-uomhYdelZ1vo0-5TA_dC9sUXQd", Authorization: "Bearer " + session.access_token } }
+  let session = (await supabase.auth.getSession()).data.session;
+  if (!session || session.user.id !== userId) throw new Error("Session invalide pour la synchronisation. Reconnecte-toi.");
+  const send = (token: string) => {
+    const headers = new Headers(init.headers);
+    headers.set("apikey", CLOUD_SUPABASE_KEY);
+    headers.set("Authorization", "Bearer " + token);
+    return fetch(url, { ...init, headers });
+  };
+  let response = await send(session.access_token);
+  if (response.status === 401) {
+    session = (await supabase.auth.refreshSession()).data.session;
+    if (!session || session.user.id !== userId) {
+      throw new Error("Ta session cloud a expiré ou a été révoquée. Reconnecte-toi pour reprendre la synchronisation.");
+    }
+    response = await send(session.access_token);
+  }
+  return response;
+}
+
+export async function loadCloudWorkspaceData(userId: string): Promise<{ data: AppData; revision: number } | null> {
+  const response = await cloudFetch(
+    CLOUD_SUPABASE_URL + "/rest/v1/user_workspaces?user_id=eq." + encodeURIComponent(userId)
+      + "&select=workspace_data,schema_version,revision&limit=1", {}, userId
   );
   if (!response.ok) throw new Error("Lecture cloud impossible (" + response.status + ").");
   const rows = await response.json() as Array<{ workspace_data: Partial<AppData>; schema_version: number; revision: number }>;
@@ -394,9 +415,6 @@ const cloudSaveQueues = new Map<string, Promise<void>>();
 export function saveCloudWorkspaceData(data: AppData, userId: string, getExpectedRevision: () => number): Promise<number> {
   const previous = cloudSaveQueues.get(userId) ?? Promise.resolve();
   const current = previous.catch(() => undefined).then(async () => {
-    const { supabase } = await import("./supabase");
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session || session.user.id !== userId) throw new Error("Session invalide pour la synchronisation.");
     const payload: AppData = {
       ...data,
       studioAssets: data.studioAssets.map(({ dataUrl: _localImage, ...asset }) => ({ ...asset, dataUrl: "" })),
@@ -406,18 +424,11 @@ export function saveCloudWorkspaceData(data: AppData, userId: string, getExpecte
       throw new Error("Espace cloud presque plein : réduis les textes ou archives avant la sauvegarde.");
     }
     const expectedRevision = getExpectedRevision();
-    const response = await fetch(
-      (import.meta.env.VITE_SUPABASE_URL || "https://vrpytytlosragvmfadev.supabase.co") + "/rest/v1/rpc/save_user_workspace",
-      {
-        method: "POST",
-        headers: {
-          apikey: import.meta.env.VITE_SUPABASE_ANON_KEY || "sb_publishable_GzW2-uomhYdelZ1vo0-5TA_dC9sUXQd",
-          Authorization: "Bearer " + session.access_token,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ p_user_id: userId, p_workspace_data: payload, p_expected_revision: expectedRevision }),
-      }
-    );
+    const response = await cloudFetch(CLOUD_SUPABASE_URL + "/rest/v1/rpc/save_user_workspace", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ p_user_id: userId, p_workspace_data: payload, p_expected_revision: expectedRevision }),
+    }, userId);
     if (!response.ok) {
       const detail = await response.text().catch(() => "");
       throw new Error("Sauvegarde cloud impossible (" + response.status + "). " + detail.slice(0, 180));
@@ -445,29 +456,15 @@ export type CloudWorkspaceVersion = {
 };
 
 export async function listCloudWorkspaceVersions(userId: string): Promise<CloudWorkspaceVersion[]> {
-  const { supabase } = await import("./supabase");
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session || session.user.id !== userId) throw new Error("Session invalide.");
-  const response = await fetch(
-    (import.meta.env.VITE_SUPABASE_URL || "https://vrpytytlosragvmfadev.supabase.co")
-      + "/rest/v1/user_workspace_versions?user_id=eq." + encodeURIComponent(userId)
-      + "&select=revision,created_at&order=revision.desc&limit=25",
-    { headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY || "sb_publishable_GzW2-uomhYdelZ1vo0-5TA_dC9sUXQd", Authorization: "Bearer " + session.access_token } }
-  );
+  const response = await cloudFetch(CLOUD_SUPABASE_URL + "/rest/v1/user_workspace_versions?user_id=eq." + encodeURIComponent(userId)
+      + "&select=revision,created_at&order=revision.desc&limit=25", {}, userId);
   if (!response.ok) throw new Error("Historique indisponible (" + response.status + ").");
   return await response.json() as CloudWorkspaceVersion[];
 }
 
 export async function loadCloudWorkspaceVersion(userId: string, revision: number): Promise<AppData> {
-  const { supabase } = await import("./supabase");
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session || session.user.id !== userId) throw new Error("Session invalide.");
-  const response = await fetch(
-    (import.meta.env.VITE_SUPABASE_URL || "https://vrpytytlosragvmfadev.supabase.co")
-      + "/rest/v1/user_workspace_versions?user_id=eq." + encodeURIComponent(userId)
-      + "&revision=eq." + encodeURIComponent(String(revision)) + "&select=workspace_data&limit=1",
-    { headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY || "sb_publishable_GzW2-uomhYdelZ1vo0-5TA_dC9sUXQd", Authorization: "Bearer " + session.access_token } }
-  );
+  const response = await cloudFetch(CLOUD_SUPABASE_URL + "/rest/v1/user_workspace_versions?user_id=eq." + encodeURIComponent(userId)
+      + "&revision=eq." + encodeURIComponent(String(revision)) + "&select=workspace_data&limit=1", {}, userId);
   if (!response.ok) throw new Error("Version indisponible (" + response.status + ").");
   const rows = await response.json() as Array<{ workspace_data: Partial<AppData> }>;
   if (!rows[0]?.workspace_data) throw new Error("Cette version n'existe plus.");
