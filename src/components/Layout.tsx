@@ -14,10 +14,12 @@ import {
   X,
   LogOut,
   Info,
+  BookOpen,
 } from "lucide-react";
 import type { ModuleId, WalletState } from "../types/app";
 import { useOnlineStatus } from "../hooks/useOnlineStatus";
 import { PWAInstallButton } from "./PWAInstallButton";
+import UserGuide from "./UserGuide";
 
 interface LayoutProps {
   userEmail: string;
@@ -89,6 +91,7 @@ export default function Layout({
   children,
 }: LayoutProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const isOnline = useOnlineStatus();
 
   const handleNavigate = (id: ModuleId) => {
@@ -197,6 +200,15 @@ export default function Layout({
               <LogOut className="w-4 h-4" />
             </button>
             <button
+              type="button"
+              onClick={() => setGuideOpen(true)}
+              aria-label="Ouvrir le guide utilisateur"
+              title="Guide utilisateur"
+              className="h-10 w-10 rounded-xl border border-[#E4E7EC] text-[#475467] hover:bg-[#F7F8FA] inline-flex items-center justify-center cursor-pointer"
+            >
+              <BookOpen className="w-4 h-4" />
+            </button>
+            <button
               onClick={onOpenAssistant}
               aria-label="Ouvrir l’assistant IA"
               className="h-10 px-2 sm:px-4 rounded-xl bg-[#0F766E] hover:bg-[#0D9488] text-white text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
@@ -230,6 +242,8 @@ export default function Layout({
           {children}
         </main>
       </div>
+
+      {guideOpen && <UserGuide onClose={() => setGuideOpen(false)} />}
 
       {/* Mobile Bottom Tab Bar */}
       <nav
