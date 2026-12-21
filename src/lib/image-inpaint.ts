@@ -5,6 +5,15 @@ let runtimeSession: any = null;
 let runtimeOrt: any = null;
 let runtimeKind: "webgpu" | "wasm" | null = null;
 let sessionPromise: Promise<{ ort: any; session: any; kind: "webgpu" | "wasm" }> | null = null;
+const ORT_BASE = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.30.0/dist/";
+async function loadOrtRuntime(webgpu: boolean): Promise<any> {
+  const url = webgpu
+    ? "https://esm.sh/onnxruntime-web@1.30.0/webgpu"
+    : "https://esm.sh/onnxruntime-web@1.30.0";
+  const runtime = await import(/* @vite-ignore */ url) as any;
+  if (runtime.env?.wasm) runtime.env.wasm.wasmPaths = ORT_BASE;
+  return runtime;
+}
 
 async function getModelBuffer(onStatus: (status: string) => void): Promise<ArrayBuffer> {
   if ("caches" in window) {
@@ -32,7 +41,7 @@ async function getSession(onStatus: (status: string) => void) {
     const model = await getModelBuffer(onStatus);
     onStatus("Initialisation du moteur IA local…");
     try {
-      const ort = await import("onnxruntime-web/webgpu");
+      const ort = await loadOrtRuntime(true);
       const session = await ort.InferenceSession.create(model, {
         executionProviders: ["webgpu"],
         extra: { session: { disable_quant_qdq: "1" } },
@@ -42,7 +51,7 @@ async function getSession(onStatus: (status: string) => void) {
       return { ort, session, kind: "webgpu" as const };
     } catch {
       onStatus("GPU non compatible : activation du mode CPU…");
-      const ort = await import("onnxruntime-web");
+      const ort = await loadOrtRuntime(false);
       const session = await ort.InferenceSession.create(model, {
         executionProviders: ["wasm"],
         extra: { session: { disable_quant_qdq: "1" } },
