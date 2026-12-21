@@ -4,6 +4,7 @@ import type { StudioAsset, StudioDraftPayload, WalletState } from "../types/app"
 import { compressImageToWebp, formatShortDate, makeId } from "../lib/format";
 import { generateAiImage, readImageText } from "../lib/api";
 import { reconstructImageLocally } from "../lib/image-inpaint";
+import { expandVisualPrompt, VISUAL_COMMANDS } from "../lib/visual-commands";
 import businessCoverTemplate from "../assets/images/cover_template_business_1797706860420.jpg";
 import digitalCoverTemplate from "../assets/images/cover_template_digital_1797706861533.jpg";
 import deskMockupTemplate from "../assets/images/mockup_desk_stage_1797706862556.jpg";
@@ -837,8 +838,9 @@ export default function ImageStudioView({
     setAiLoading(true);
     setAiError(null);
     try {
+      const expanded = expandVisualPrompt(aiPrompt);
       const res = await generateAiImage({
-        prompt: aiPrompt.trim(),
+        prompt: expanded.prompt,
         aspectRatio: aiRatio,
         sourceImageBase64: sourceImgBase64,
         sourceMimeType: sourceImgMime,
@@ -1193,6 +1195,20 @@ export default function ImageStudioView({
                 className="w-full p-3 rounded-lg border border-[#D0D5DD]"
               />
             </label>
+            <div className="space-y-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-[#667085]">Commandes rapides</span>
+              <div className="flex flex-wrap gap-2">
+                {VISUAL_COMMANDS.map((command) => (
+                  <button key={command.code} type="button"
+                    onClick={() => setAiPrompt((current) => current ? current.trim() + "\n" + command.code : command.code)}
+                    className="min-h-9 rounded-full border border-[#D0E7E0] bg-[#F4FAF7] px-3 py-1.5 text-[11px] font-semibold text-[#087568]"
+                    title={command.instruction}>
+                    {command.code}
+                  </button>
+                ))}
+              </div>
+              <p className="text-[11px] text-[#667085]">Combine plusieurs commandes avec ta description. Elles sont automatiquement transformées en consignes IA.</p>
+            </div>
 
             <div className="grid grid-cols-2 gap-3">
               <label className="space-y-1">
