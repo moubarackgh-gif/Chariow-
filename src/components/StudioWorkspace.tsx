@@ -1,8 +1,28 @@
+import { Component, type ErrorInfo, type ReactNode } from "react";
 import { ArrowRight, BookOpen, GraduationCap, Image as ImageIcon, Layers3, Plus, Sparkles, Upload } from "lucide-react";
 import type { CourseProject, EbookProject, StudioAsset, StudioDraftPayload, WalletState, WorkspaceProfile } from "../types/app";
 import EbookForgeView from "./EbookForgeView";
 import CourseBuilderView from "./CourseBuilderView";
 import ImageStudioView from "./ImageStudioView";
+
+
+class VisualStudioBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error("[Chariows Studio] Visual editor crashed:", error, info.componentStack);
+  }
+  render() {
+    if (this.state.failed) return (
+      <section role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-[#78350F]">
+        <h3 className="font-semibold">L’éditeur visuel a rencontré un problème.</h3>
+        <p className="mt-2 text-sm leading-6">Tes autres espaces restent accessibles. Recharge uniquement l’éditeur pour réessayer ; tes créations déjà enregistrées ne sont pas supprimées.</p>
+        <button type="button" onClick={() => this.setState({ failed: false })} className="mt-4 min-h-10 rounded-lg bg-[#102B2A] px-4 text-sm font-semibold text-white">Réessayer l’éditeur</button>
+      </section>
+    );
+    return this.props.children;
+  }
+}
 
 export type StudioSection = "home" | "ebooks" | "courses" | "visuals";
 
@@ -113,7 +133,7 @@ export default function StudioWorkspace(props: StudioWorkspaceProps) {
 
       {section === "ebooks" && <EbookForgeView ebooks={ebooks} authorDefault={profile.displayName} onChangeEbooks={onChangeEbooks} onSendToStudio={(draft) => { onSendToStudio(draft); onSectionChange("visuals"); }} onWalletUpdate={onWalletUpdate} />}
       {section === "courses" && <CourseBuilderView courses={courses} onChangeCourses={onChangeCourses} onWalletUpdate={onWalletUpdate} />}
-      {section === "visuals" && <ImageStudioView assets={assets} initialDraft={initialDraft} onConsumeDraft={onConsumeDraft} onChangeAssets={onChangeAssets} wallet={wallet} onWalletUpdate={onWalletUpdate} onGoToBilling={onGoToBilling} />}
+      {section === "visuals" && <VisualStudioBoundary><ImageStudioView assets={assets} initialDraft={initialDraft} onConsumeDraft={onConsumeDraft} onChangeAssets={onChangeAssets} wallet={wallet} onWalletUpdate={onWalletUpdate} onGoToBilling={onGoToBilling} /></VisualStudioBoundary>}
     </div>
   );
 }
