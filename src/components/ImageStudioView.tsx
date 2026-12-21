@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Download, Loader2, Save, Trash2, Undo2, Upload } from "lucide-react";
+import { Download, Loader2, Save, Sparkles, Trash2, Undo2, Upload } from "lucide-react";
 import type { StudioAsset, StudioDraftPayload, WalletState } from "../types/app";
 import { compressImageToWebp, formatShortDate, makeId } from "../lib/format";
 import { generateAiImage, readImageText } from "../lib/api";
