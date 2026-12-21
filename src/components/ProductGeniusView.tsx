@@ -28,6 +28,29 @@ export default function ProductGeniusView({
   const [targetCountry, setTargetCountry] = useState<CountryCode>("BJ");
   const [aiResult, setAiResult] = useState<string | null>(null);
   const [loadingAi, setLoadingAi] = useState(false);
+  const [copiedBlock, setCopiedBlock] = useState<string | null>(null);
+  const [copyError, setCopyError] = useState("");
+  const copyResult = async (value: string, key: string) => {
+    setCopyError("");
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(value);
+      } else {
+        const field = document.createElement("textarea");
+        field.value = value;
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+        document.body.appendChild(field);
+        field.select();
+        const ok = document.execCommand("copy");
+        field.remove();
+        if (!ok) throw new Error("Copie indisponible");
+      }
+      setCopiedBlock(key);
+    } catch {
+      setCopyError("Copie impossible sur cet appareil. Sélectionnez le texte pour le copier manuellement.");
+    }
+  };
   const [aiError, setAiError] = useState<string | null>(null);
 
   const [newTitle, setNewTitle] = useState("");
@@ -89,10 +112,11 @@ export default function ProductGeniusView({
         module: "product_genius",
         action: "ideation_produits",
         weight: "medium",
-        prompt: `Propose 3 idées concrètes de produits numériques faciles à vendre sur Chariow en ${COUNTRY_LABELS[targetCountry]} dans la niche : "${nicheQuery}". Pour chaque idée, donne : titre accrocheur, format (ebook/formation/template), prix conseillé en FCFA, promesse principale et principale objection client à lever.`,
+        prompt: `Propose 3 idées concrètes de produits numériques faciles à vendre sur Chariow en ${COUNTRY_LABELS[targetCountry]} dans la niche : "${nicheQuery}". Pour chaque idée, donne : titre accrocheur, format (ebook/formation/template), prix conseillé en FCFA, promesse principale et principale objection client à lever. Sépare chaque idée par une ligne contenant uniquement ---.`,
       });
       onWalletUpdate(res.wallet);
       setAiResult(res.text);
+      setCopiedBlock(null);
     } catch (err) {
       setAiError(err instanceof Error ? err.message : "Échec de la génération.");
       const maybeWallet = (err as { wallet?: WalletState }).wallet;
@@ -324,8 +348,22 @@ export default function ProductGeniusView({
             </p>
           )}
           {aiResult && (
-            <div className="bg-[#F7F8FA] border border-[#E4E7EC] rounded-lg p-4 text-[13.5px] text-[#101828] whitespace-pre-wrap leading-relaxed">
-              {aiResult}
+            <div className="space-y-3">
+              <button type="button" onClick={() => void copyResult(aiResult, "all")} className="min-h-10 rounded-lg border border-[#D0D5DD] bg-white px-3 text-sm font-semibold text-[#0F766E]">
+                {copiedBlock === "all" ? "Tout copié ✓" : "Copier tout le résultat"}
+              </button>
+              {aiResult.split(/^\s*---\s*$/m).map((block, index) => block.trim()).filter(Boolean).map((block, index) => (
+                <article key={index} className="rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] p-4">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <strong className="text-sm text-[#101828]">Bloc {index + 1}</strong>
+                    <button type="button" onClick={() => void copyResult(block, String(index))} className="min-h-10 rounded-lg bg-[#0F766E] px-3 text-sm font-medium text-white">
+                      {copiedBlock === String(index) ? "Copié ✓" : "Copier ce bloc"}
+                    </button>
+                  </div>
+                  <div className="whitespace-pre-wrap break-words text-[13.5px] leading-relaxed text-[#101828]">{block}</div>
+                </article>
+              ))}
+              {copyError && <p role="alert" className="text-sm text-[#B91C1C]">{copyError}</p>}
             </div>
           )}
         </section>
