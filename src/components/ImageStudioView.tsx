@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Download, Loader2, Save, Trash2, Undo2, Upload } from "lucide-react";
 import type { StudioAsset, StudioDraftPayload, WalletState } from "../types/app";
 import { compressImageToWebp, formatShortDate, makeId } from "../lib/format";
-import { generateAiImage, reconstructImageText, readImageText } from "../lib/api";
+import { generateAiImage, readImageText } from "../lib/api";
+import { reconstructImageLocally } from "../lib/image-inpaint";
 import businessCoverTemplate from "../assets/images/cover_template_business_1797706860420.jpg";
 import digitalCoverTemplate from "../assets/images/cover_template_digital_1797706861533.jpg";
 import deskMockupTemplate from "../assets/images/mockup_desk_stage_1797706862556.jpg";
@@ -187,6 +188,7 @@ export default function ImageStudioView({
   const [maskHasMarks, setMaskHasMarks] = useState(false);
   const [brushSize, setBrushSize] = useState(30);
   const [inpaintLoading, setInpaintLoading] = useState(false);
+  const [inpaintStatus, setInpaintStatus] = useState("");
   const [ocrLoading, setOcrLoading] = useState(false);
   const [ocrText, setOcrText] = useState("");
   const [imageEditError, setImageEditError] = useState<string | null>(null);
@@ -772,20 +774,18 @@ export default function ImageStudioView({
 
   const handleReconstructImage = async () => {
     if (!maskHasMarks || inpaintLoading || maskMode) return;
-    const approved = window.confirm("Cette reconstruction utilise FLUX Fill Pro, un service tiers facturé environ 0,05 $ par image. Aucun crédit Chariows ne sera débité. Continuer ?");
-    if (!approved) return;
-    setInpaintLoading(true); setImageEditError(null);
+    setInpaintLoading(true); setImageEditError(null); setInpaintStatus("Préparation du moteur local…");
     try {
       const image = await prepareImageForReconstruction();
       const mask = maskCanvasRef.current;
       if (!mask) throw new Error("Masque de sélection indisponible.");
-      const result = await reconstructImageText({ image, mask: mask.toDataURL("image/png") });
+      const result = await reconstructImageLocally(image, mask.toDataURL("image/png"), setInpaintStatus);
       pushUndo();
-      setBgUrl(result.imageUrl);
+      setBgUrl(result);
       setMaskMode(false); clearRemovalMask();
-      setSaveNotice("Fond reconstruit. Ajoute tes nouveaux textes comme calques modifiables.");
-    } catch (err) { setImageEditError(err instanceof Error ? err.message : "La reconstruction a échoué."); }
-    finally { setInpaintLoading(false); }
+      setSaveNotice("Fond reconstruit sur cet appareil. Ajoute tes nouveaux textes comme calques modifiables.");
+    } catch (err) { setImageEditError(err instanceof Error ? err.message : "La reconstruction locale a échoué."); }
+    finally { setInpaintLoading(false); setInpaintStatus(""); }
   };
 
   const handleExportPng = () => {
@@ -963,10 +963,10 @@ export default function ImageStudioView({
                 <button type="button" onClick={clearRemovalMask} disabled={!maskHasMarks || inpaintLoading} className="h-9 rounded-lg border border-[#D0D5DD] bg-white px-3 text-[11px]">Effacer le masque</button>
               </div>
               {maskMode && <label className="block text-[11px] text-[#52635D]">Taille du pinceau · {brushSize}px<input type="range" min="12" max="90" step="2" value={brushSize} onChange={e => setBrushSize(Number(e.target.value))} className="mt-1 w-full accent-[#0F766E]" /></label>}
-              <button type="button" onClick={handleReconstructImage} disabled={!maskHasMarks || inpaintLoading || maskMode} className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-3 text-[12px] font-semibold text-white disabled:opacity-40">{inpaintLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}{inpaintLoading ? "Reconstruction en cours…" : "Reconstruire le fond avec l’IA"}</button>
-              <p className="text-[10px] leading-4 text-[#8A5A13]">FLUX Fill Pro est un service tiers payant : environ 0,05 $ par reconstruction, hors taxes éventuelles. Aucun crédit Chariows n'est débité. Vérifie le coût avant chaque essai.</p>
+              <button type="button" onClick={handleReconstructImage} disabled={!maskHasMarks || inpaintLoading || maskMode} className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-3 text-[12px] font-semibold text-white disabled:opacity-40">{inpaintLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}{inpaintLoading ? (inpaintStatus || "Reconstruction locale…") : "Reconstruire le fond sur cet appareil"}</button>
+              <p className="text-[10px] leading-4 text-[#52635D]">Moteur LaMa exécuté directement sur ton appareil. Aucun envoi de l’image à un serveur et aucun coût par reconstruction. Le premier chargement télécharge le modèle (environ 37 Mo), ensuite il est mis en cache sur cet appareil.</p>
               <div className="border-t border-[#D7E9E1] pt-3 space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-[11px] font-semibold text-[#102B2A]">Lecture du texte par IA</p><p className="text-[10px] text-[#667085]">Transcris les textes visibles pour les réécrire facilement. Analyse facturée selon les tarifs Workers AI, sans crédit Chariows.</p></div><button type="button" onClick={handleReadImageText} disabled={!bgUrl || ocrLoading} className="h-8 rounded-lg border border-[#B7D7CC] bg-white px-3 text-[10px] font-semibold text-[#087568]">{ocrLoading ? "Lecture…" : "Lire les textes"}</button></div>
+                <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-[11px] font-semibold text-[#102B2A]">Lecture du texte par IA</p><p className="text-[10px] text-[#667085]">Transcris les textes visibles pour les réécrire facilement. Utilise le quota gratuit Workers AI disponible et peut être temporairement indisponible si ce quota est épuisé.</p></div><button type="button" onClick={handleReadImageText} disabled={!bgUrl || ocrLoading} className="h-8 rounded-lg border border-[#B7D7CC] bg-white px-3 text-[10px] font-semibold text-[#087568]">{ocrLoading ? "Lecture…" : "Lire les textes"}</button></div>
                 {ocrText && <><textarea value={ocrText} onChange={e => setOcrText(e.target.value)} rows={4} className="w-full rounded-lg border border-[#D0D5DD] bg-white p-2 text-[12px]" /><button type="button" onClick={addRecognizedTextLayer} className="h-8 rounded-lg border border-[#B7D7CC] bg-white px-3 text-[10px] font-semibold text-[#087568]">Ajouter chaque ligne comme calque modifiable</button></>}
               </div>
               {imageEditError && <p className="rounded-lg border border-red-200 bg-red-50 p-2 text-[11px] text-red-700">{imageEditError}</p>}
