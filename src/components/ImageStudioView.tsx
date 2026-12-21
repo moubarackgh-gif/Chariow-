@@ -1179,7 +1179,7 @@ export default function ImageStudioView({
                 Générer un visuel avec l'IA
               </h2>
               <p className="mt-1 text-[13px] text-[#475467]">
-                Mode test gratuit : aucune consommation de crédit Chariows. Le quota de test est limité à 2 images toutes les 10 minutes. Ajoutez ensuite vos titres français dans l'éditeur classique.
+                L'IA génère uniquement l'illustration et le décor : aucun texte, titre, chiffre, logo ou filigrane. Ajoutez vous-même vos textes ensuite, bloc par bloc, dans l'éditeur classique. Mode test gratuit : quota limité à 2 images toutes les 10 minutes.
               </p>
             </div>
 
@@ -1189,7 +1189,7 @@ export default function ImageStudioView({
                 rows={4}
                 value={aiPrompt}
                 onChange={(e) => setAiPrompt(e.target.value)}
-                placeholder="Ex. : Fond studio moderne vert émeraude et bois clair pour une couverture d'ebook business africain, lumière douce naturelle, espace libre au centre."
+                placeholder="Ex. : Décor studio moderne vert émeraude et bois clair, ambiance business africaine, lumière naturelle douce, composition élégante avec un espace dégagé pour ajouter mon titre ensuite. Sans aucun texte."
                 className="w-full p-3 rounded-lg border border-[#D0D5DD]"
               />
             </label>
@@ -1210,7 +1210,7 @@ export default function ImageStudioView({
               </label>
 
               <div className="space-y-1 rounded-lg border border-dashed border-[#E4E7EC] bg-[#F8FAFC] px-3 py-2 text-[11.5px] text-[#667085]">
-                Test actuel : création à partir d'une description uniquement. La retouche d'une photo importée n'est pas encore disponible.
+                L'IA produit le visuel sans écriture. Tu ajoutes ensuite titres, sous-titres et prix toi-même dans l'éditeur. La retouche d'une photo importée n'est pas encore disponible.
               </div>
             </div>
 
