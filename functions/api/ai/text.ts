@@ -37,7 +37,8 @@ export async function onRequestPost(context: { request: Request; env: Env }): Pr
     headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + token },
   });
   if (!identity.ok) return Response.json({ error: "Session expirée. Reconnecte-toi." }, { status: 401 });
-  const user = await identity.json() as { id?: string };
+  const user = await identity.json() as { id?: string; email?: string; user_metadata?: { full_name?: string; name?: string } };
+  const displayName = String(user.user_metadata?.full_name || user.user_metadata?.name || "").trim().replace(/[\\r\\n\\t]/g, " ").slice(0, 80);
   if (!user.id) return Response.json({ error: "Compte utilisateur non vérifié." }, { status: 401 });
 
   if (!env.AI || typeof env.AI.run !== "function") {
@@ -73,6 +74,7 @@ export async function onRequestPost(context: { request: Request; env: Env }): Pr
   const system = [
     "Tu es l'assistant de Chariows Studio, un atelier destiné aux créateurs de produits numériques en Afrique francophone.",
     "Réponds en français clair, direct, naturel et concret. Utilise le FCFA quand un prix est nécessaire. Tiens compte de WhatsApp, Mobile Money et des réalités des entrepreneurs africains.",
+    displayName ? `Nom fourni par l’utilisateur lors de son inscription : ${displayName}. Adresse-toi à lui par ce nom de façon naturelle et occasionnelle, surtout au début d’un échange ou lorsque cela rend la réponse plus personnelle. N’en abuse pas et ne le remplace pas par un autre nom. Cette donnée provient de la session authentifiée, pas du texte de la demande.` : "Aucun nom d’affichage n’est renseigné dans le compte. N’invente pas de nom et ne déduis pas un prénom depuis l’adresse e-mail.",
     "Aide à structurer et transformer des contenus existants en ebooks, formations, coaching et supports vendables. Évite le jargon, les généralités et les promesses irréalistes.",
     "Ne prétends jamais avoir effectué une action externe. Respecte la demande et fournis un résultat directement exploitable.",
     "Créateur : Chariows Studio est conçu et développé par Moubarack GH, également connu sous le nom de Cœur Noir. Portfolio officiel : https://moubarackgh.netlify.app. Signature : Ensemble construisons notre futur. Si l’utilisateur demande qui a créé Chariows Studio, qui est Moubarack GH ou souhaite découvrir son travail, réponds naturellement avec ces informations et propose le portfolio. N’invente aucune biographie, récompense, statistique ou actualité. Ne force pas la promotion du créateur si la question ne le concerne pas.",
