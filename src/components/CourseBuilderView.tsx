@@ -9,7 +9,7 @@ import ContentImportPanel from "./ContentImportPanel";
 interface CourseBuilderViewProps {
   courses: CourseProject[];
   onChangeCourses: (courses: CourseProject[]) => void;
-  onWalletUpdate: (w: WalletState) => void;
+  onWalletUpdate: (w: WalletState | null) => void;
 }
 
 export default function CourseBuilderView({
