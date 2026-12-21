@@ -55,7 +55,7 @@ export async function onRequestPost(context: { request: Request; env: Env }): Pr
   const composition = ratio === "3:4" ? "vertical 3:4" : ratio === "9:16" ? "vertical 9:16" : ratio === "16:9" ? "horizontal 16:9" : ratio === "4:3" ? "horizontal 4:3" : "carré 1:1";
   try {
     const result = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
-      prompt: prompt + ". Composition " + composition + ". Sans texte, sans lettres, sans filigrane.",
+      prompt: "Crée uniquement une illustration visuelle, sans aucun élément typographique. " + prompt + ". Composition " + composition + ". CONTRAINTE ABSOLUE : image sans texte, sans mots, sans lettres, sans chiffres, sans typographie, sans logo, sans signature, sans filigrane, sans interface, sans panneau avec écriture. Ne tente jamais de reproduire les mots éventuellement présents dans la demande. Laisse les zones où un titre ou un texte pourrait être ajouté propres et visuellement dégagées. L’utilisateur ajoutera lui-même tous les textes dans l’éditeur.",
       steps: 4,
     });
     const image = String(result?.image || "").trim();
