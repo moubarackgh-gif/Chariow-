@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Download, Loader2, Save, Trash2, Undo2, Upload } from "lucide-react";
 import type { StudioAsset, StudioDraftPayload, WalletState } from "../types/app";
 import { compressImageToWebp, formatShortDate, makeId } from "../lib/format";
-import { generateAiImage } from "../lib/api";
+import { generateAiImage, reconstructImageText, readImageText } from "../lib/api";
 import businessCoverTemplate from "../assets/images/cover_template_business_1797706860420.jpg";
 import digitalCoverTemplate from "../assets/images/cover_template_digital_1797706861533.jpg";
 import deskMockupTemplate from "../assets/images/mockup_desk_stage_1797706862556.jpg";
@@ -183,6 +183,14 @@ export default function ImageStudioView({
   const [imageRenderVersion, setImageRenderVersion] = useState(0);
   const [zoom, setZoom] = useState(100);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
+  const [maskMode, setMaskMode] = useState(false);
+  const [maskHasMarks, setMaskHasMarks] = useState(false);
+  const [brushSize, setBrushSize] = useState(30);
+  const [inpaintLoading, setInpaintLoading] = useState(false);
+  const [ocrLoading, setOcrLoading] = useState(false);
+  const [ocrText, setOcrText] = useState("");
+  const [imageEditError, setImageEditError] = useState<string | null>(null);
+  const [isPainting, setIsPainting] = useState(false);
 
   // AI Atelier state
   const [aiPrompt, setAiPrompt] = useState("");
@@ -195,8 +203,21 @@ export default function ImageStudioView({
   const [aiGeneratedUrl, setAiGeneratedUrl] = useState<string | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const maskCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const maskPreviewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const bgImageCacheRef = useRef<Record<string, HTMLImageElement>>({});
   const overlayImageCacheRef = useRef<Record<string, HTMLImageElement>>({});
+
+  useEffect(() => {
+    const dims = FORMAT_DIMENSIONS[format];
+    [maskCanvasRef.current, maskPreviewCanvasRef.current].forEach((canvas) => {
+      if (canvas) { canvas.width = dims.w; canvas.height = dims.h; }
+    });
+    const mask = maskCanvasRef.current;
+    if (mask) { const ctx = mask.getContext("2d"); if (ctx) { ctx.fillStyle = "#000000"; ctx.fillRect(0, 0, mask.width, mask.height); } }
+    maskPreviewCanvasRef.current?.getContext("2d")?.clearRect(0, 0, dims.w, dims.h);
+    setMaskHasMarks(false);
+  }, [format]);
 
   useEffect(() => {
     imageLayers.forEach((layer) => {
@@ -568,6 +589,18 @@ export default function ImageStudioView({
   };
   const handleCanvasPointerDown = (event: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current; if (!canvas) return;
+    if (maskMode) {
+      const mask = maskCanvasRef.current; const preview = maskPreviewCanvasRef.current;
+      if (!mask || !preview) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = ((event.clientX - rect.left) / rect.width) * canvas.width;
+      const y = ((event.clientY - rect.top) / rect.height) * canvas.height;
+      const m = mask.getContext("2d"); const p = preview.getContext("2d");
+      if (!m || !p) return;
+      m.lineCap = "round"; m.lineJoin = "round"; m.strokeStyle = "#FFFFFF"; m.lineWidth = brushSize; m.beginPath(); m.moveTo(x, y); m.lineTo(x + 0.1, y + 0.1); m.stroke();
+      p.lineCap = "round"; p.lineJoin = "round"; p.strokeStyle = "rgba(239,68,68,.55)"; p.lineWidth = brushSize; p.beginPath(); p.moveTo(x, y); p.lineTo(x + 0.1, y + 0.1); p.stroke();
+      setIsPainting(true); setMaskHasMarks(true); canvas.setPointerCapture(event.pointerId); return;
+    }
     const rect = canvas.getBoundingClientRect();
     const px = ((event.clientX - rect.left) / rect.width) * canvas.width;
     const py = ((event.clientY - rect.top) / rect.height) * canvas.height;
@@ -599,6 +632,18 @@ export default function ImageStudioView({
     setSelectedLayerId(null); setSelectedImageLayerId(null); setSelectedShapeLayerId(null);
   };
   const handleCanvasPointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    if (maskMode && isPainting) {
+      const canvas = canvasRef.current; const mask = maskCanvasRef.current; const preview = maskPreviewCanvasRef.current;
+      if (!canvas || !mask || !preview) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = ((event.clientX - rect.left) / rect.width) * canvas.width;
+      const y = ((event.clientY - rect.top) / rect.height) * canvas.height;
+      const m = mask.getContext("2d"); const p = preview.getContext("2d");
+      if (!m || !p) return;
+      m.lineCap = "round"; m.lineJoin = "round"; m.strokeStyle = "#FFFFFF"; m.lineWidth = brushSize; m.lineTo(x, y); m.stroke(); m.beginPath(); m.moveTo(x, y);
+      p.lineCap = "round"; p.lineJoin = "round"; p.strokeStyle = "rgba(239,68,68,.55)"; p.lineWidth = brushSize; p.lineTo(x, y); p.stroke(); p.beginPath(); p.moveTo(x, y);
+      setMaskHasMarks(true); return;
+    }
     if (!draggingLayerId && !draggingImageLayerId && !draggingShapeLayerId) return;
     const canvas = canvasRef.current; if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
@@ -608,7 +653,7 @@ export default function ImageStudioView({
     else if (draggingShapeLayerId) setShapeLayers((prev) => prev.map((layer) => layer.id === draggingShapeLayerId ? { ...layer, x, y } : layer));
     else setTextLayers((prev) => prev.map((layer) => layer.id === draggingLayerId ? { ...layer, x, y } : layer));
   };
-  const handleCanvasPointerUp = () => { setDraggingLayerId(null); setDraggingImageLayerId(null); setDraggingShapeLayerId(null); };
+  const handleCanvasPointerUp = () => { setIsPainting(false); setDraggingLayerId(null); setDraggingImageLayerId(null); setDraggingShapeLayerId(null); };
 
   const handleAddImageLayer = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -653,6 +698,84 @@ export default function ImageStudioView({
       // ignore invalid file
     }
     e.target.value = "";
+  };
+
+
+  const handleImportImageForEditing = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImageEditError(null);
+    try {
+      if (!file.type.startsWith("image/") || file.size > 12 * 1024 * 1024) throw new Error("Choisis une image JPG, PNG ou WebP de moins de 12 Mo.");
+      const compressed = await compressImageToWebp(file, 1400, 0.9);
+      pushUndo();
+      setBgUrl(compressed.dataUrl);
+      setMockupFrame("none");
+      setTitle(""); setSubtitle(""); setBadgeText(""); setFooterText("");
+      setTextLayers([]); setImageLayers([]); setShapeLayers([]);
+      setSelectedLayerId(null); setSelectedImageLayerId(null); setSelectedShapeLayerId(null);
+      setMaskMode(false); setMaskHasMarks(false); setOcrText("");
+      const ratio = compressed.width / compressed.height;
+      const choices = [{ id: "3:4" as const, r: .75 }, { id: "1:1" as const, r: 1 }, { id: "9:16" as const, r: .5625 }, { id: "16:9" as const, r: 16/9 }];
+      choices.sort((a,b)=>Math.abs(a.r-ratio)-Math.abs(b.r-ratio));
+      setFormat(choices[0].id);
+      setScrim(0);
+      setSaveNotice("Image importée. Sélectionne les zones de texte à retirer.");
+    } catch (err) {
+      setImageEditError(err instanceof Error ? err.message : "Impossible d'importer cette image.");
+    }
+    e.target.value = "";
+  };
+
+  const clearRemovalMask = () => {
+    const mask = maskCanvasRef.current; const preview = maskPreviewCanvasRef.current;
+    if (mask) { const ctx = mask.getContext("2d"); if (ctx) { ctx.fillStyle = "#000000"; ctx.fillRect(0, 0, mask.width, mask.height); } }
+    if (preview) preview.getContext("2d")?.clearRect(0, 0, preview.width, preview.height);
+    setMaskHasMarks(false);
+  };
+
+  const prepareImageForReconstruction = async (): Promise<string> => {
+    if (!bgUrl) throw new Error("Importe d'abord une image.");
+    const image = new Image();
+    await new Promise<void>((resolve, reject) => { image.onload = () => resolve(); image.onerror = () => reject(new Error("Impossible de lire l'image importée.")); image.src = bgUrl; });
+    const dims = FORMAT_DIMENSIONS[format];
+    const source = document.createElement("canvas"); source.width = dims.w; source.height = dims.h;
+    const ctx = source.getContext("2d"); if (!ctx) throw new Error("Canvas non disponible.");
+    const scale = Math.max(dims.w / image.naturalWidth, dims.h / image.naturalHeight);
+    const width = image.naturalWidth * scale; const height = image.naturalHeight * scale;
+    ctx.drawImage(image, (dims.w - width) / 2, (dims.h - height) / 2, width, height);
+    return source.toDataURL("image/png");
+  };
+
+  const handleReadImageText = async () => {
+    if (!bgUrl || ocrLoading) return;
+    setOcrLoading(true); setImageEditError(null);
+    try { setOcrText((await readImageText(await prepareImageForReconstruction())).text); }
+    catch (err) { setImageEditError(err instanceof Error ? err.message : "Lecture du texte impossible."); }
+    finally { setOcrLoading(false); }
+  };
+
+  const addRecognizedTextLayer = () => {
+    if (!ocrText.trim()) return;
+    pushUndo();
+    const layer: TextLayer = { id: makeId("layer"), text: ocrText.trim(), x: 0.5, y: 0.5, size: 34, color: "#FFFFFF", weight: "700", align: "center", fontFamily: "Plus Jakarta Sans", italic: false, outlineColor: "#101828", outlineWidth: 2 };
+    setTextLayers((prev) => [...prev, layer]); setSelectedLayerId(layer.id); setMaskMode(false);
+  };
+
+  const handleReconstructImage = async () => {
+    if (!maskHasMarks || inpaintLoading || maskMode) return;
+    setInpaintLoading(true); setImageEditError(null);
+    try {
+      const image = await prepareImageForReconstruction();
+      const mask = maskCanvasRef.current;
+      if (!mask) throw new Error("Masque de sélection indisponible.");
+      const result = await reconstructImageText({ image, mask: mask.toDataURL("image/png") });
+      pushUndo();
+      setBgUrl(result.imageUrl);
+      setMaskMode(false); clearRemovalMask();
+      setSaveNotice("Fond reconstruit. Ajoute tes nouveaux textes comme calques modifiables.");
+    } catch (err) { setImageEditError(err instanceof Error ? err.message : "La reconstruction a échoué."); }
+    finally { setInpaintLoading(false); }
   };
 
   const handleExportPng = () => {
