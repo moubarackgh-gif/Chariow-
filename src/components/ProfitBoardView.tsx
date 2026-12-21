@@ -7,7 +7,7 @@ import { generateAiText } from "../lib/api";
 interface ProfitBoardViewProps {
   entries: FinanceEntry[];
   onChangeEntries: (entries: FinanceEntry[]) => void;
-  onWalletUpdate: (w: WalletState) => void;
+  onWalletUpdate: (w: WalletState | null) => void;
 }
 
 export default function ProfitBoardView({
