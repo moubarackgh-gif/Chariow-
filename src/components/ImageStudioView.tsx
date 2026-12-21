@@ -1134,7 +1134,7 @@ export default function ImageStudioView({
               onPointerMove={handleCanvasPointerMove}
               onPointerUp={handleCanvasPointerUp}
               onPointerCancel={handleCanvasPointerUp}
-              style={{ width: `${zoom}%`, height: "auto", maxWidth: "100%", touchAction: "none", cursor: draggingLayerId || draggingImageLayerId || draggingShapeLayerId ? "grabbing" : "grab" }}
+              style={{ width: `${zoom}%`, height: "auto", maxWidth: "100%", touchAction: "none", cursor: maskMode ? "crosshair" : draggingLayerId || draggingImageLayerId || draggingShapeLayerId ? "grabbing" : "grab" }}
               className="max-h-[min(72vh,760px)] rounded-xl shadow-[0_18px_55px_rgba(16,24,40,0.18)] bg-white ring-1 ring-black/5"
             />
           </div>
