@@ -60,9 +60,9 @@ export default function AuthScreen({ recoveryFlow = false, onComplete }: AuthScr
   if (intro) return (
     <main className="min-h-screen bg-[#F7F8FA] text-[#101828] px-5 py-8 sm:px-8 grid place-items-center">
       <div className="w-full max-w-5xl">
-        <div className="flex items-center gap-3 mb-12">
-          <div className="h-11 w-11 rounded-2xl bg-[#0F766E] text-white grid place-items-center"><Layers3 className="w-5 h-5" /></div>
-          <div><p className="font-bold tracking-tight">Chariows Studio</p><p className="text-xs text-[#667085]">L'atelier des créateurs numériques</p></div>
+        <div className="mb-12 text-center sm:text-left">
+          <p className="text-lg font-bold tracking-tight">Chariows Studio</p>
+          <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#A27A2F]">By Moubarack GH</p>
         </div>
         <div className="grid lg:grid-cols-[1.1fr_.9fr] gap-10 lg:gap-16 items-center">
           <section>
@@ -75,7 +75,7 @@ export default function AuthScreen({ recoveryFlow = false, onComplete }: AuthScr
           <section className="grid gap-3">
             {[{icon:BookOpen,title:"Créer et structurer",desc:"Ebooks, formations et contenus organisés sans recommencer de zéro."},{icon:Sparkles,title:"Produire plus simplement",desc:"Des outils pour préparer tes supports et tes visuels."},{icon:ChartNoAxesCombined,title:"Garder le contrôle",desc:"Clients, élèves et rentabilité réunis dans le même espace."}].map((item) => { const Icon=item.icon; return <div key={item.title} className="rounded-2xl border border-[#E4E7EC] bg-white p-5 flex gap-4"><div className="h-10 w-10 rounded-xl bg-[#F0FDFA] text-[#0F766E] grid place-items-center shrink-0"><Icon className="w-5 h-5" /></div><div><h2 className="text-sm font-bold">{item.title}</h2><p className="mt-1 text-sm leading-6 text-[#667085]">{item.desc}</p></div></div>; })}</section>
         </div>
-        <p className="mt-14 text-center text-xs text-[#98A2B3]">Chariows Studio · Conçu pour les créateurs francophones</p>
+        <p className="mt-14 text-center text-xs text-[#98A2B3]">Chariows Studio · By Moubarack GH</p>
       </div>
     </main>
   );
