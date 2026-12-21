@@ -264,7 +264,7 @@ export default function Layout({
           />
           <div className="relative w-[272px] max-w-[84vw] bg-white h-full flex flex-col shadow-xl">
             <div className="h-14 px-5 flex items-center justify-between border-b border-[#E4E7EC]">
-              <span className="flex items-center gap-2 text-[16px] font-bold text-[#101828]"><img src="/moubarack-gh-logo.svg" alt="" className="h-8 w-10 object-contain" />Chariows Studio</span>
+              <span className="text-[16px] font-bold text-[#101828]">Chariows Studio</span>
               <button
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Fermer"
