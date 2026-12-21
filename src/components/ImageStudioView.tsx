@@ -946,6 +946,21 @@ export default function ImageStudioView({
               <div className="flex items-center justify-between text-[11px] text-[#667085]"><span>Zoom aperçu</span><div className="flex items-center gap-2"><button type="button" onClick={() => setZoom((v) => Math.max(50, v - 10))} className="h-7 w-7 rounded border">−</button>{zoom}%<button type="button" onClick={() => setZoom((v) => Math.min(100, v + 10))} className="h-7 w-7 rounded border">+</button></div></div>
             </section>
 
+            <section className="rounded-xl border border-[#C8DDD6] bg-[#F2FAF7] p-3 space-y-3">
+              <div><p className="text-[12px] font-semibold text-[#102B2A]">Reconstruction intelligente du fond</p><p className="mt-1 text-[11px] leading-5 text-[#52635D]">Active le pinceau puis peins sur les textes à retirer. Les zones rouges seront reconstruites par IA ; le reste de l'image est préservé autant que possible.</p></div>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => { setMaskMode(v => !v); setImageEditError(null); }} disabled={!bgUrl || inpaintLoading} className={`h-9 rounded-lg px-3 text-[11px] font-semibold ${maskMode ? "bg-[#B42318] text-white" : "bg-[#102B2A] text-white"}`}>{maskMode ? "Terminer la sélection" : "Pinceau · sélectionner le texte"}</button>
+                <button type="button" onClick={clearRemovalMask} disabled={!maskHasMarks || inpaintLoading} className="h-9 rounded-lg border border-[#D0D5DD] bg-white px-3 text-[11px]">Effacer le masque</button>
+              </div>
+              {maskMode && <label className="block text-[11px] text-[#52635D]">Taille du pinceau · {brushSize}px<input type="range" min="12" max="90" step="2" value={brushSize} onChange={e => setBrushSize(Number(e.target.value))} className="mt-1 w-full accent-[#0F766E]" /></label>}
+              <button type="button" onClick={handleReconstructImage} disabled={!maskHasMarks || inpaintLoading || maskMode} className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-3 text-[12px] font-semibold text-white disabled:opacity-40">{inpaintLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}{inpaintLoading ? "Reconstruction en cours…" : "Reconstruire le fond avec l’IA"}</button>
+              <p className="text-[10px] leading-4 text-[#8A5A13]">FLUX Fill Pro est un service tiers payant : environ 0,05 $ par reconstruction, hors taxes éventuelles. Aucun crédit Chariows n'est débité. Vérifie le coût avant chaque essai.</p>
+              <div className="border-t border-[#D7E9E1] pt-3 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-[11px] font-semibold text-[#102B2A]">Lecture du texte par IA</p><p className="text-[10px] text-[#667085]">Transcris les textes visibles pour les réécrire facilement.</p></div><button type="button" onClick={handleReadImageText} disabled={!bgUrl || ocrLoading} className="h-8 rounded-lg border border-[#B7D7CC] bg-white px-3 text-[10px] font-semibold text-[#087568]">{ocrLoading ? "Lecture…" : "Lire les textes"}</button></div>
+                {ocrText && <><textarea value={ocrText} onChange={e => setOcrText(e.target.value)} rows={4} className="w-full rounded-lg border border-[#D0D5DD] bg-white p-2 text-[12px]" /><button type="button" onClick={addRecognizedTextLayer} className="h-8 rounded-lg border border-[#B7D7CC] bg-white px-3 text-[10px] font-semibold text-[#087568]">Ajouter ce texte comme calque modifiable</button></>}
+              </div>
+              {imageEditError && <p className="rounded-lg border border-red-200 bg-red-50 p-2 text-[11px] text-red-700">{imageEditError}</p>}
+            </section>
             <div className="grid grid-cols-2 gap-3">
               <label className="space-y-1">
                 <span className="text-[#475467]">Format</span>
@@ -983,6 +998,7 @@ export default function ImageStudioView({
 
             <div className="space-y-1.5">
               <span className="text-[#475467] block">Arrière-plan prédéfini ou image</span>
+              <label className="flex min-h-10 items-center justify-center gap-2 rounded-lg border border-[#0F766E] bg-[#F0FDFA] px-3 text-[12px] font-semibold text-[#0F766E] cursor-pointer"><Upload className="h-4 w-4" /> Importer une image IA à modifier<input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={handleImportImageForEditing} /></label>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {TEMPLATES.map((tpl) => (
                   <button
@@ -1127,6 +1143,7 @@ export default function ImageStudioView({
 
           {/* Live Canvas Preview */}
           <div className="order-1 lg:order-2 lg:col-span-8 bg-[#E9EDF2] border border-[#DDE3EA] rounded-2xl p-3 sm:p-5 lg:p-7 flex items-center justify-center min-h-[340px] sm:min-h-[480px] shadow-inner">
+            <div className="relative inline-flex max-w-full items-center justify-center">
             <canvas
               ref={canvasRef}
               aria-label="Aperçu du visuel. Faites glisser les textes et les images pour les déplacer."
@@ -1137,6 +1154,8 @@ export default function ImageStudioView({
               style={{ width: `${zoom}%`, height: "auto", maxWidth: "100%", touchAction: "none", cursor: maskMode ? "crosshair" : draggingLayerId || draggingImageLayerId || draggingShapeLayerId ? "grabbing" : "grab" }}
               className="max-h-[min(72vh,760px)] rounded-xl shadow-[0_18px_55px_rgba(16,24,40,0.18)] bg-white ring-1 ring-black/5"
             />
+            <canvas ref={maskPreviewCanvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full rounded-xl" />
+            </div>
           </div>
         </div>
       )}
