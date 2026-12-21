@@ -11,7 +11,7 @@ interface EbookForgeViewProps {
   authorDefault: string;
   onChangeEbooks: (ebooks: EbookProject[]) => void;
   onSendToStudio: (draft: StudioDraftPayload) => void;
-  onWalletUpdate: (w: WalletState) => void;
+  onWalletUpdate: (w: WalletState | null) => void;
 }
 
 export default function EbookForgeView({
