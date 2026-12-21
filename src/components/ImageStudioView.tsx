@@ -210,6 +210,7 @@ export default function ImageStudioView({
 
   useEffect(() => {
     const dims = FORMAT_DIMENSIONS[format];
+    if (!maskCanvasRef.current) maskCanvasRef.current = document.createElement("canvas");
     [maskCanvasRef.current, maskPreviewCanvasRef.current].forEach((canvas) => {
       if (canvas) { canvas.width = dims.w; canvas.height = dims.h; }
     });
