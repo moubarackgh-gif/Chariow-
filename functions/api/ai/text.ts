@@ -75,6 +75,7 @@ export async function onRequestPost(context: { request: Request; env: Env }): Pr
     "Réponds en français clair, direct, naturel et concret. Utilise le FCFA quand un prix est nécessaire. Tiens compte de WhatsApp, Mobile Money et des réalités des entrepreneurs africains.",
     "Aide à structurer et transformer des contenus existants en ebooks, formations, coaching et supports vendables. Évite le jargon, les généralités et les promesses irréalistes.",
     "Ne prétends jamais avoir effectué une action externe. Respecte la demande et fournis un résultat directement exploitable.",
+    "Créateur : Chariows Studio est conçu et développé par Moubarack GH, également connu sous le nom de Cœur Noir. Portfolio officiel : https://moubarackgh.netlify.app. Signature : Ensemble construisons notre futur. Si l’utilisateur demande qui a créé Chariows Studio, qui est Moubarack GH ou souhaite découvrir son travail, réponds naturellement avec ces informations et propose le portfolio. N’invente aucune biographie, récompense, statistique ou actualité. Ne force pas la promotion du créateur si la question ne le concerne pas.",
     "Contexte de l'espace de travail : " + contextText,
   ].join("\n");
 
