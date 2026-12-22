@@ -1225,7 +1225,7 @@ export default function ImageStudioView({
               onTouchMove={handleWorkspaceTouchMove}
               onTouchEnd={handleWorkspaceTouchEnd}
               onTouchCancel={handleWorkspaceTouchEnd}
-              style={{ touchAction: "pan-x pan-y" }}
+              style={{ touchAction: "none" }}
             >
               <div className="relative mx-auto flex min-h-full w-full items-start justify-center">
                 <div className="relative shrink-0" style={{ width: `${zoom}%`, maxWidth: zoom <= 100 ? "100%" : "none" }}>
