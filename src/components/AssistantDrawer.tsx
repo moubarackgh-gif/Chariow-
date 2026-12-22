@@ -51,11 +51,12 @@ export default function AssistantDrawer({
   onWalletUpdate,
   onNavigate,
 }: AssistantDrawerProps) {
+  const suggestions = activeModule === "image_studio" ? ["Comment créer une couverture ?", "Comment importer une image ?", "Aide-moi à choisir des couleurs"] : activeModule === "ebook_forge" ? ["Propose un plan d’ebook", "Aide-moi à structurer un chapitre"] : activeModule === "course_builder" ? ["Structure ma formation", "Propose des leçons"] : ["Trouver une idée de produit", "Où exporter mon ebook PDF ?", "Aide-moi à préparer une publication"];
   const [prompt, setPrompt] = useState("");
   const [turns, setTurns] = useState<ChatTurn[]>([
     {
       role: "assistant",
-      text: "L’assistant IA texte est actif en mode test gratuit. Demandez un plan, une reformulation, une structure de formation ou un texte prêt à publier.",
+      text: "Bonjour ! Décrivez votre objectif ou choisissez une suggestion ci-dessous. Je peux vous aider à avancer dans votre espace.",
       costLabel: "Test gratuit · 8 demandes / 10 min",
     },
   ]);
@@ -141,7 +142,7 @@ export default function AssistantDrawer({
         className="fixed inset-0 bg-black/35 backdrop-blur-[1px]"
         onClick={onClose}
       />
-      <aside className="relative w-full max-w-[440px] bg-white h-full border-l border-[#E4E7EC] flex flex-col shadow-xl">
+      <aside className="relative w-full max-w-[440px] lg:max-w-[500px] bg-white h-full border-l border-[#E4E7EC] flex flex-col shadow-xl">
         <div className="h-14 px-5 border-b border-[#E4E7EC] flex items-center justify-between">
           <div>
             <h2 className="text-[15px] font-semibold text-[#101828]">Assistant IA central</h2>
@@ -223,9 +224,7 @@ export default function AssistantDrawer({
         <form onSubmit={handleSend} className="p-4 border-t border-[#E4E7EC] bg-white">
           <div className="flex flex-wrap gap-1.5 mb-2.5">
             {[
-              "3 accroches WhatsApp courtes",
-              "Objection prix 5 000 FCFA",
-              "Où exporter mon ebook PDF ?",
+              ...suggestions,
             ].map((q) => (
               <button
                 key={q}
