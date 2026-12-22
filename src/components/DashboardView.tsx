@@ -17,12 +17,14 @@ interface DashboardViewProps {
   data: AppData;
   wallet: WalletState | null;
   onNavigate: (m: ModuleId) => void;
+  onOpenAssistant: () => void;
 }
 
 export default function DashboardView({
   data,
   wallet,
   onNavigate,
+  onOpenAssistant,
 }: DashboardViewProps) {
   const grossIncome = data.financeEntries
     .filter((e) => e.entryType === "income")
@@ -36,35 +38,35 @@ export default function DashboardView({
   const createModules = [
     {
       id: "product_genius" as ModuleId,
-      title: "ProductGenius",
+      title: "Trouver une idée",
       desc: "Idées de produits et seuil de rentabilité",
       meta: `${data.ideas.length} idées`,
       icon: Lightbulb,
     },
     {
       id: "viral_content" as ModuleId,
-      title: "ViralContent",
+      title: "Créer une publication",
       desc: "Posts Facebook, TikTok, Instagram et WhatsApp",
       meta: `${data.posts.length} posts`,
       icon: Megaphone,
     },
     {
       id: "ebook_forge" as ModuleId,
-      title: "EbookForge",
+      title: "Construire un ebook",
       desc: "Rédaction et export PDF pour Chariow",
       meta: `${data.ebooks.length} livres`,
       icon: BookOpen,
     },
     {
       id: "course_builder" as ModuleId,
-      title: "CourseBuilder",
+      title: "Créer une formation",
       desc: "Modules, scripts et fiches de formation",
       meta: `${data.courses.length} cours`,
       icon: GraduationCap,
     },
     {
       id: "image_studio" as ModuleId,
-      title: "Studio d'images",
+      title: "Studio visuel",
       desc: "Couvertures et mockups hors ligne (0 crédit)",
       meta: `${data.studioAssets.length} visuels`,
       icon: ImageIcon,
@@ -74,21 +76,21 @@ export default function DashboardView({
   const businessModules = [
     {
       id: "client_loop" as ModuleId,
-      title: "ClientLoop",
+      title: "Gérer mes clients",
       desc: "Clients, achats et relances WhatsApp",
       meta: `${data.contacts.length} clients`,
       icon: Users,
     },
     {
       id: "student_track" as ModuleId,
-      title: "StudentTrack",
+      title: "Suivre mes apprenants",
       desc: "Progression et suivi des apprenants",
       meta: `${data.enrollments.length} inscrits`,
       icon: UserCheck,
     },
     {
       id: "profit_board" as ModuleId,
-      title: "ProfitBoard",
+      title: "Suivre mes finances",
       desc: "Ventes, frais, dépenses et bénéfice net",
       meta: formatXof(netProfit),
       icon: LineChart,
@@ -96,34 +98,28 @@ export default function DashboardView({
   ];
 
   return (
-    <div className="space-y-7">
-      {/* Compact Header Strip */}
-      <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 rounded-2xl bg-white border border-[#E4E7EC] p-5 sm:p-7 shadow-sm">
-        <div>
-          <p className="text-[12.5px] text-[#667085]">
-            {COUNTRY_LABELS[data.profile.country]} · Compagnon Chariow
-          </p>
-          <h2 className="mt-1 text-[27px] lg:text-[32px] font-bold tracking-tight text-[#101828]">
-            Bonjour {data.profile.displayName.split(" ")[0]}
-          </h2>
-        </div>
-        <div className="flex items-center gap-2.5">
-          <button
-            onClick={() => onNavigate("image_studio")}
-            className="h-9 px-3.5 rounded-lg bg-white hover:bg-[#F7F8FA] border border-[#E4E7EC] text-[#101828] text-[13px] font-medium whitespace-nowrap cursor-pointer"
-          >
-            Créer un visuel
-          </button>
-          <button
-            onClick={() => onNavigate("ebook_forge")}
-            className="h-9 px-4 rounded-lg bg-[#0F766E] hover:bg-[#0D9488] text-white text-[13px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
-          >
-            <span>Ouvrir EbookForge</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
+    <div className="space-y-5">
+      <section className="rounded-2xl bg-gradient-to-br from-[#064E46] via-[#0F766E] to-[#16877D] p-5 sm:p-8 text-white shadow-sm">
+        <p className="text-sm text-teal-100">{COUNTRY_LABELS[data.profile.country]} · Votre espace créateur</p>
+        <h2 className="mt-1 text-2xl sm:text-3xl font-bold">Bonjour {data.profile.displayName.split(" ")[0]}</h2>
+        <p className="mt-2 text-sm text-teal-50">Que souhaitez-vous faire aujourd’hui ? Choisissez une tâche ou demandez de l’aide à l’IA.</p>
+        <button onClick={onOpenAssistant} className="mt-4 min-h-11 rounded-xl bg-white px-4 font-semibold text-[#0F766E]">✦ Demander à l’assistant IA</button>
+      </section>
+      <section className="space-y-3">
+        <h3 className="text-lg font-semibold">Commencer une création</h3>
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+          {[createModules[0], createModules[4], createModules[1], createModules[2], createModules[3]].map((mod, i) => {
+            const Icon = mod.icon;
+            const colors = ["bg-amber-50 text-amber-700", "bg-violet-50 text-violet-700", "bg-rose-50 text-rose-700", "bg-sky-50 text-sky-700", "bg-emerald-50 text-emerald-700"];
+            return <button key={mod.id} onClick={() => onNavigate(mod.id)} className="rounded-2xl border border-[#E4E7EC] bg-white p-4 text-left shadow-sm hover:border-[#0F766E]">
+              <span className={`inline-flex rounded-xl p-2.5 ${colors[i]}`}><Icon className="h-5 w-5" /></span>
+              <p className="mt-3 font-semibold text-[#101828]">{mod.title}</p>
+              <p className="mt-1 text-xs text-[#475467]">{mod.desc}</p>
+            </button>;
+          })}
         </div>
       </section>
-
+      <h3 className="text-lg font-semibold">Mon activité</h3>
       {/* Unified KPI Bar (single calm surface with clean dividers) */}
       <section className="bg-white border border-[#E4E7EC] rounded-2xl grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-[#E4E7EC] overflow-hidden">
         <button
