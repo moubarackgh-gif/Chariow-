@@ -231,6 +231,11 @@ export default function CourseBuilderView({
 
   return (
     <div className="space-y-6">
+      <header className="rounded-2xl border border-indigo-100 bg-gradient-to-r from-indigo-50 to-white p-4 sm:p-6">
+        <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700">Construction · Formations</p>
+        <h2 className="mt-1 text-xl font-bold text-[#101828] sm:text-2xl">Votre atelier de formation</h2>
+        <p className="mt-2 text-sm text-[#475467]">Créez ou importez une formation, organisez vos modules et préparez votre programme PDF.</p>
+      </header>
       <ContentImportPanel mode="course" onImport={({ modules }, strategy) => {
         if (!currentCourse) {
           const course: CourseProject = { id: makeId("crs"), title: "Ma formation importée", audience: "À définir", priceXof: 10000, chariowUrl: "", modules, updatedAt: new Date().toISOString().slice(0, 10) };
@@ -240,7 +245,7 @@ export default function CourseBuilderView({
         updateCourse(currentCourse.id, { modules: nextModules });
       }} />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <div className="flex min-w-0 max-w-full items-center gap-2 overflow-x-auto no-scrollbar">
           {courses.map((course) => (
             <button
               key={course.id}
@@ -274,6 +279,7 @@ export default function CourseBuilderView({
         )}
       </div>
 
+      {!currentCourse && <div className="rounded-2xl border border-[#E4E7EC] bg-white p-6 text-center"><p className="text-[#475467]">Aucune formation pour le moment.</p><button onClick={handleCreateCourse} className="mt-4 rounded-xl bg-[#0F766E] px-5 py-3 font-semibold text-white">Créer ma première formation</button></div>}
       {currentCourse && (
         <>
           <section className="bg-white border border-[#E4E7EC] rounded-xl p-6 space-y-4">
