@@ -1,27 +1,53 @@
-interface Env {
-  AI: { run: (model: string, input: Record<string, unknown>) => Promise<any> };
+import {
+  actionErrorResponse,
+  assertAiBillingReady,
+  authenticateAiUser,
+  costXofFromNeurons,
+  finalizeAiOperation,
+  getQuotaWalletState,
+  reserveAiOperation,
+  type AiEnvironment,
+} from "../_shared/aiQuota";
+
+interface Env extends AiEnvironment {}
+
+const MODEL = "@cf/black-forest-labs/flux-1-schnell";
+const DIMENSIONS: Record<string, [number, number]> = {
+  "1:1": [512, 512],
+  "3:4": [512, 682],
+  "4:3": [682, 512],
+  "9:16": [512, 910],
+  "16:9": [910, 512],
+};
+
+function toBase64(value: any): string {
+  if (typeof value === "string") {
+    const cleaned = value.replace(/^data:image\/[^;]+;base64,/i, "").trim();
+    return /^[A-Za-z0-9+/=]+$/.test(cleaned) ? cleaned : "";
+  }
+  const bytes = value instanceof Uint8Array
+    ? value
+    : value instanceof ArrayBuffer
+      ? new Uint8Array(value)
+      : ArrayBuffer.isView(value)
+        ? new Uint8Array(value.buffer, value.byteOffset, value.byteLength)
+        : null;
+  if (!bytes?.length) return "";
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + chunkSize, bytes.length)));
+  }
+  return btoa(binary);
 }
-
-const SUPABASE_URL = "https://vrpytytlosragvmfadev.supabase.co";
-const SUPABASE_KEY = "sb_publishable_GzW2-uomhYdelZ1vo0-5TA_dC9sUXQd";
-
-// Limite de test par compte et par instance Pages.
-const imageUsage = new Map<string, { startedAt: number; count: number }>();
-const WINDOW_MS = 10 * 60 * 1000;
-const MAX_IMAGES_PER_WINDOW = 2;
 
 export async function onRequestPost(context: { request: Request; env: Env }): Promise<Response> {
   const { request, env } = context;
-  const auth = request.headers.get("Authorization") || "";
-  const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
-  if (!token) return Response.json({ error: "Connexion requise." }, { status: 401 });
+  const auth = await authenticateAiUser(request);
+  if (auth instanceof Response) return auth;
+  const billingReady = assertAiBillingReady(env);
+  if (billingReady) return billingReady;
 
-  const identity = await fetch(SUPABASE_URL + "/auth/v1/user", {
-    headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + token },
-  });
-  if (!identity.ok) return Response.json({ error: "Session expirée. Reconnecte-toi." }, { status: 401 });
-  const user = await identity.json() as { id?: string };
-  if (!user.id) return Response.json({ error: "Compte utilisateur non vérifié." }, { status: 401 });
   if (!env.AI || typeof env.AI.run !== "function") {
     return Response.json({ error: "Le service IA n'est pas configuré sur ce déploiement." }, { status: 503 });
   }
@@ -31,45 +57,82 @@ export async function onRequestPost(context: { request: Request; env: Env }): Pr
     return Response.json({ error: "Requête invalide." }, { status: 400 });
   }
   const prompt = String(body?.prompt || "").trim();
-  const ratio = ["1:1", "3:4", "4:3", "9:16", "16:9"].includes(body?.aspectRatio) ? body.aspectRatio : "1:1";
+  const ratio = Object.prototype.hasOwnProperty.call(DIMENSIONS, body?.aspectRatio) ? body.aspectRatio : "1:1";
+  const idempotencyKey = String(body?.idempotencyKey || crypto.randomUUID()).trim();
+
   if (!prompt || prompt.length > 1500) {
     return Response.json({ error: "La description doit contenir entre 1 et 1 500 caractères." }, { status: 400 });
   }
   if (body?.sourceImageBase64) {
-    return Response.json({ error: "La retouche d'une image importée n'est pas incluse dans ce test. Lance une création à partir d'une description." }, { status: 400 });
+    return Response.json({ error: "La reconstruction d'une image importée sera activée après validation de son moteur dédié." }, { status: 400 });
+  }
+  if (idempotencyKey.length < 16 || idempotencyKey.length > 128) {
+    return Response.json({ error: "Identifiant de demande invalide. Réessaie." }, { status: 400 });
   }
 
-  const now = Date.now();
-  const usage = imageUsage.get(user.id);
-  if (!usage || now - usage.startedAt >= WINDOW_MS) {
-    imageUsage.set(user.id, { startedAt: now, count: 1 });
-  } else if (usage.count >= MAX_IMAGES_PER_WINDOW) {
-    return Response.json(
-      { error: "Limite de test atteinte : 2 images toutes les 10 minutes. Réessaie un peu plus tard." },
-      { status: 429, headers: { "Retry-After": String(Math.ceil((WINDOW_MS - (now - usage.startedAt)) / 1000)) } }
-    );
-  } else {
-    usage.count += 1;
+  const reservation = await reserveAiOperation(auth.token, idempotencyKey, "image_generate");
+  if (!reservation.ok) {
+    return actionErrorResponse(reservation.code || "QUOTA_REQUIRED", reservation.balance, reservation.required);
   }
 
-  const composition = ratio === "3:4" ? "vertical 3:4" : ratio === "9:16" ? "vertical 9:16" : ratio === "16:9" ? "horizontal 16:9" : ratio === "4:3" ? "horizontal 4:3" : "carré 1:1";
+  const [width, height] = DIMENSIONS[ratio];
+  const composition = ratio === "3:4" ? "vertical 3:4"
+    : ratio === "9:16" ? "vertical 9:16"
+      : ratio === "16:9" ? "horizontal 16:9"
+        : ratio === "4:3" ? "horizontal 4:3" : "carré 1:1";
+  const fullPrompt = [
+    "Crée uniquement une illustration visuelle de qualité professionnelle.",
+    prompt,
+    "Composition " + composition + ".",
+    "CONTRAINTE ABSOLUE : aucun texte, aucun mot, aucune lettre, aucun chiffre, aucune typographie, aucun logo, aucune signature, aucun filigrane, aucune interface, aucun panneau avec écriture.",
+    "Ne reproduis jamais les mots éventuellement présents dans la description. Laisse les zones destinées à recevoir un titre ou du texte propres et visuellement dégagées. L'utilisateur ajoutera lui-même les textes dans l'éditeur.",
+  ].join(" ");
+
+  const startedAt = Date.now();
   try {
-    const result = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
-      prompt: "Crée uniquement une illustration visuelle, sans aucun élément typographique. " + prompt + ". Composition " + composition + ". CONTRAINTE ABSOLUE : image sans texte, sans mots, sans lettres, sans chiffres, sans typographie, sans logo, sans signature, sans filigrane, sans interface, sans panneau avec écriture. Ne tente jamais de reproduire les mots éventuellement présents dans la demande. Laisse les zones où un titre ou un texte pourrait être ajouté propres et visuellement dégagées. L’utilisateur ajoutera lui-même tous les textes dans l’éditeur.",
+    const result = await env.AI.run(MODEL, {
+      prompt: fullPrompt,
+      width,
+      height,
       steps: 4,
     });
-    const image = String(result?.image || "").trim();
+    const image = toBase64(result?.image ?? result);
     if (!image) throw new Error("EMPTY_IMAGE");
+    const tiles = Math.ceil(width / 512) * Math.ceil(height / 512);
+    const neurons = tiles * (4.8 + 9.6 * 4);
+
+    try {
+      await finalizeAiOperation({
+        token: auth.token, userId: auth.user.id, idempotencyKey, success: true,
+        provider: "cloudflare-workers-ai", model: MODEL,
+        neurons, latencyMs: Date.now() - startedAt, env,
+      });
+    } catch (settlementError) {
+      console.error("[Chariows image] Image créée, journalisation à reprendre:", String(settlementError).slice(0, 400));
+    }
+
+    const wallet = await getQuotaWalletState(auth.token, auth.user.id).catch(() => null);
     return Response.json({
-      imageUrl: "data:image/jpeg;charset=utf-8;base64," + image,
-      creditsCharged: 0,
-      costXofEst: 0,
-      wallet: null,
+      imageUrl: "data:image/png;base64," + image,
+      creditsCharged: reservation.credits_charged || 0,
+      costXofEst: costXofFromNeurons(neurons),
+      wallet,
       provider: "cloudflare-workers-ai",
-      model: "@cf/black-forest-labs/flux-1-schnell",
-      mode: "test_gratuit",
+      model: MODEL,
+      mode: "quotas",
+      dimensions: { width, height },
     });
-  } catch {
-    return Response.json({ error: "Le quota IA gratuit ou le service de génération est temporairement indisponible. Réessaie plus tard." }, { status: 503 });
+  } catch (error) {
+    await finalizeAiOperation({
+      token: auth.token, userId: auth.user.id, idempotencyKey, success: false,
+      provider: "cloudflare-workers-ai", model: MODEL,
+      errorCode: "IMAGE_GENERATION_FAILED", latencyMs: Date.now() - startedAt, env,
+    }).catch((refundError) => {
+      console.error("[Chariows image] Remboursement à reprendre:", String(refundError).slice(0, 400));
+    });
+    console.error("[Chariows image] Échec de génération:", String(error instanceof Error ? error.message : error).slice(0, 800));
+    return Response.json({
+      error: "La génération d'image a échoué. Les quotas réservés ont été restitués si la demande avait été débitée.",
+    }, { status: 503 });
   }
 }

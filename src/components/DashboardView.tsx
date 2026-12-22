@@ -139,7 +139,7 @@ export default function DashboardView({
           onClick={() => onNavigate("billing")}
           className="text-left p-5 hover:bg-[#FAFAFB] transition-colors cursor-pointer"
         >
-          <p className="text-[12px] text-[#667085]">Crédits texte</p>
+          <p className="text-[12px] text-[#667085]">Quotas IA</p>
           <p className="mt-1 text-[20px] font-bold font-mono tabular-nums text-[#101828]">
             {wallet ? wallet.text.totalUsable : "—"}
           </p>
@@ -147,7 +147,7 @@ export default function DashboardView({
             {wallet
               ? wallet.subCreditsFrozen
                 ? `${wallet.text.purchased} achetés · ${wallet.text.subscription} gelés`
-                : `${wallet.text.usableSubscription} abo · ${wallet.text.purchased} achetés`
+                : `${Math.max(0, wallet.dailyTextCap - wallet.dailyTextUsed)} demandes gratuites / 24 h · ${wallet.text.purchased} quotas`
               : "Chargement"}
           </p>
         </button>
@@ -158,10 +158,10 @@ export default function DashboardView({
         >
           <p className="text-[12px] text-[#667085]">Images IA</p>
           <p className="mt-1 text-[20px] font-bold font-mono tabular-nums text-[#101828]">
-            {wallet ? (wallet.imageAiEnabled ? wallet.image.total : "Désactivé") : "—"}
+            {wallet ? (wallet.imageAiEnabled ? "Disponible" : "Verrouillé") : "—"}
           </p>
           <p className="mt-0.5 text-[11.5px] text-[#667085]">
-            {wallet?.imageAiEnabled ? "Portefeuille séparé" : "Éditeur classique actif"}
+            {wallet?.imageAiEnabled ? "Génération activée · 25 quotas/image" : "25 quotas nécessaires par image"}
           </p>
         </button>
 

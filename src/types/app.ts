@@ -83,6 +83,7 @@ export interface WalletState {
   cancelledAt: string | null;
   subCreditsFrozen: boolean;
   imageAiEnabled: boolean;
+  noWatermarkUntil?: string | null;
   aiProvider: string;
   text: {
     subscription: number;
@@ -259,4 +260,48 @@ export interface AppData {
   contacts: Contact[];
   enrollments: Enrollment[];
   financeEntries: FinanceEntry[];
+}
+
+
+export interface QuotaCreditLot {
+  id: string;
+  purchaseAmountXof: number;
+  creditsTotal: number;
+  remainingCredits: number;
+  purchasedAt: string;
+  expiresAt: string;
+  status: "active" | "exhausted" | "expired";
+}
+
+export interface QuotaLedgerEntry {
+  id: string;
+  delta: number;
+  movementType: string;
+  action: string | null;
+  note: string;
+  createdAt: string;
+}
+
+export interface QuotaUsageEntry {
+  id: string;
+  action: string;
+  creditsCharged: number;
+  status: "reserved" | "succeeded" | "refunded";
+  model: string | null;
+  actualNeurons: number | null;
+  costXofEst: number;
+  createdAt: string;
+  errorCode: string | null;
+}
+
+export interface QuotaWalletState {
+  balance: number;
+  noWatermarkUntil: string | null;
+  freeTextUsed: number;
+  freeTextLimit: number;
+  freeTextRemaining: number;
+  freeTextResetAt: string | null;
+  lots: QuotaCreditLot[];
+  ledger: QuotaLedgerEntry[];
+  usageLogs: QuotaUsageEntry[];
 }

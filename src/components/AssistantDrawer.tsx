@@ -152,11 +152,7 @@ export default function AssistantDrawer({
           <div>
             <h2 className="text-[15px] font-semibold text-[#101828]">Assistant IA central</h2>
             <p className="text-[11.5px] text-[#667085] tabular-nums">
-              Solde texte utilisable : {wallet ? wallet.text.totalUsable : "—"}
-              {wallet?.subCreditsFrozen && wallet.text.subscription > 0
-                ? ` (${wallet.text.subscription} gelés)`
-                : ""}{" "}
-              · Mode test gratuit
+              Solde de quotas : {wallet ? wallet.text.totalUsable : "—"} · {wallet ? Math.max(0, wallet.dailyTextCap - wallet.dailyTextUsed) : 3} demandes légères gratuites restantes / 24 h
             </p>
           </div>
           <button
