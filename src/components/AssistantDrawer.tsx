@@ -56,7 +56,7 @@ export default function AssistantDrawer({
   const [turns, setTurns] = useState<ChatTurn[]>([
     {
       role: "assistant",
-      text: "Bonjour ! Décrivez votre objectif ou choisissez une suggestion ci-dessous. Je peux vous aider à avancer dans votre espace.",
+      text: "Salut ! Décrivez votre objectif ou choisissez une suggestion ci-dessous. Je peux vous aider à avancer dans votre espace.",
       costLabel: "Test gratuit · 8 demandes / 10 min",
     },
   ]);
@@ -107,7 +107,7 @@ export default function AssistantDrawer({
         module: "assistant",
         action: `copilot_${activeModule}`,
         prompt: clean,
-        context: contextSummary,
+        context: `${contextSummary}\nConsigne de conversation : une salutation a déjà été affichée au début. Ne salue plus, ne commence pas par bonjour, bonsoir, salut ou coucou. Réponds directement à la demande, même si le message précédent était une salutation.\nÉchanges précédents de cette session (contexte uniquement) :\n${turns.slice(1).slice(-12).map((t) => `${t.role === "user" ? "Utilisateur" : "Assistant"} : ${t.text.slice(0, 1200)}`).join("\n")}`,
         weight: "light",
       });
       if (result.wallet) onWalletUpdate(result.wallet);
