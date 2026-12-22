@@ -1,0 +1,18 @@
+name: Temporary Chariows build verification
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/components/ImageStudioView.tsx"
+      - ".github/workflows/chariows-build-check.yml"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
