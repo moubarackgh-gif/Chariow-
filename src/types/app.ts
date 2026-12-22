@@ -83,6 +83,7 @@ export interface WalletState {
   cancelledAt: string | null;
   subCreditsFrozen: boolean;
   imageAiEnabled: boolean;
+  noWatermarkUntil?: string | null;
   aiProvider: string;
   text: {
     subscription: number;
