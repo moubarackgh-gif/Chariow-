@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Download, Grid3X3, Loader2, Maximize2, Save, Sparkles, Trash2, Undo2, Upload, ZoomIn, ZoomOut } from "lucide-react";
+import { Download, Loader2, Save, Sparkles, Trash2, Undo2, Upload } from "lucide-react";
 import type { StudioAsset, StudioDraftPayload, WalletState } from "../types/app";
 import { compressImageToWebp, formatShortDate, makeId } from "../lib/format";
 import { generateAiImage, readImageText } from "../lib/api";
@@ -1160,13 +1160,13 @@ export default function ImageStudioView({
           {/* Plan de travail : zoom réel, grille non exportée et déplacement précis */}
           <div className="order-1 lg:order-2 lg:col-span-8 min-w-0 rounded-2xl border border-[#DDE3EA] bg-[#E9EDF2] shadow-inner overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D7DDE5] bg-white/95 px-3 py-2.5">
-              <div className="flex items-center gap-2 text-[12px] font-semibold text-[#344054]"><Maximize2 className="h-4 w-4 text-[#0F766E]" /> Espace de création <span className="hidden sm:inline text-[10px] font-normal text-[#98A2B3]">· {FORMAT_DIMENSIONS[format].w} × {FORMAT_DIMENSIONS[format].h}</span></div>
+              <div className="flex items-center gap-2 text-[12px] font-semibold text-[#344054]"><span className="text-[#0F766E] text-base" aria-hidden="true">▦</span> Espace de création <span className="hidden sm:inline text-[10px] font-normal text-[#98A2B3]">· {FORMAT_DIMENSIONS[format].w} × {FORMAT_DIMENSIONS[format].h}</span></div>
               <div className="flex items-center gap-1.5">
-                <button type="button" onClick={() => setZoom(v => Math.max(25, v - 10))} aria-label="Dézoomer" title="Dézoomer" className="h-8 w-8 rounded-lg border border-[#E4E7EC] bg-white inline-flex items-center justify-center"><ZoomOut className="h-4 w-4" /></button>
+                <button type="button" onClick={() => setZoom(v => Math.max(25, v - 10))} aria-label="Dézoomer" title="Dézoomer" className="h-8 w-8 rounded-lg border border-[#E4E7EC] bg-white inline-flex items-center justify-center"><span className="text-lg leading-none">−</span></button>
                 <span className="min-w-[3.5rem] text-center text-[11px] font-semibold tabular-nums text-[#344054]">{zoom}%</span>
-                <button type="button" onClick={() => setZoom(v => Math.min(200, v + 10))} aria-label="Zoomer" title="Zoomer" className="h-8 w-8 rounded-lg border border-[#E4E7EC] bg-white inline-flex items-center justify-center"><ZoomIn className="h-4 w-4" /></button>
+                <button type="button" onClick={() => setZoom(v => Math.min(200, v + 10))} aria-label="Zoomer" title="Zoomer" className="h-8 w-8 rounded-lg border border-[#E4E7EC] bg-white inline-flex items-center justify-center"><span className="text-lg leading-none">+</span></button>
                 <button type="button" onClick={zoomToFit} title="Ajuster à l’espace" className="h-8 rounded-lg border border-[#E4E7EC] bg-white px-2 text-[10px] font-medium">Ajuster</button>
-                <button type="button" onClick={() => setShowGrid(v => !v)} aria-pressed={showGrid} title="Afficher ou masquer la grille" className={`h-8 rounded-lg border px-2 inline-flex items-center gap-1 text-[10px] font-medium ${showGrid ? "border-[#0F766E] bg-[#F0FDFA] text-[#0F766E]" : "border-[#E4E7EC] bg-white text-[#475467]"}`}><Grid3X3 className="h-3.5 w-3.5" /> Grille</button>
+                <button type="button" onClick={() => setShowGrid(v => !v)} aria-pressed={showGrid} title="Afficher ou masquer la grille" className={`h-8 rounded-lg border px-2 inline-flex items-center gap-1 text-[10px] font-medium ${showGrid ? "border-[#0F766E] bg-[#F0FDFA] text-[#0F766E]" : "border-[#E4E7EC] bg-white text-[#475467]"}`}><span aria-hidden="true">▦</span> Grille</button>
               </div>
             </div>
             <div className="relative h-[min(72vh,820px)] min-h-[340px] overflow-auto p-4 sm:p-6" style={showGrid ? { backgroundImage: "linear-gradient(rgba(148,163,184,.13) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.13) 1px, transparent 1px)", backgroundSize: "24px 24px" } : undefined}>
