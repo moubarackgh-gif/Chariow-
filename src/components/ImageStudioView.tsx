@@ -668,6 +668,44 @@ export default function ImageStudioView({
     else setTextLayers((prev) => prev.map((layer) => layer.id === draggingLayerId ? { ...layer, x, y } : layer));
   };
   const handleCanvasPointerUp = () => { setIsPainting(false); setDraggingLayerId(null); setDraggingImageLayerId(null); setDraggingShapeLayerId(null); };
+
+  const reorderSelectedLayer = (direction: "front" | "back") => {
+    const move = <T extends { id: string }>(items: T[], id: string | null): T[] => {
+      if (!id) return items;
+      const index = items.findIndex((item) => item.id === id);
+      const target = direction === "front" ? index + 1 : index - 1;
+      if (index < 0 || target < 0 || target >= items.length) return items;
+      const next = [...items];
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    };
+    pushUndo();
+    if (selectedLayerId) setTextLayers((items) => move(items, selectedLayerId));
+    else if (selectedImageLayerId) setImageLayers((items) => move(items, selectedImageLayerId));
+    else if (selectedShapeLayerId) setShapeLayers((items) => move(items, selectedShapeLayerId));
+  };
+
+  useEffect(() => {
+    const handleNudge = (event: KeyboardEvent) => {
+      if (!selectedLayerId && !selectedImageLayerId && !selectedShapeLayerId) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(target.tagName))) return;
+      const directions: Record<string, [number, number]> = {
+        ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
+      };
+      const delta = directions[event.key];
+      if (!delta) return;
+      event.preventDefault();
+      const step = event.shiftKey ? 0.01 : 0.002;
+      pushUndo();
+      if (selectedLayerId) setTextLayers((items) => items.map((item) => item.id === selectedLayerId ? { ...item, x: Math.max(0.02, Math.min(0.98, item.x + delta[0] * step)), y: Math.max(0.02, Math.min(0.98, item.y + delta[1] * step)) } : item));
+      else if (selectedImageLayerId) setImageLayers((items) => items.map((item) => item.id === selectedImageLayerId ? { ...item, x: Math.max(0.02, Math.min(0.98, item.x + delta[0] * step)), y: Math.max(0.02, Math.min(0.98, item.y + delta[1] * step)) } : item));
+      else if (selectedShapeLayerId) setShapeLayers((items) => items.map((item) => item.id === selectedShapeLayerId ? { ...item, x: Math.max(0.02, Math.min(0.98, item.x + delta[0] * step)), y: Math.max(0.02, Math.min(0.98, item.y + delta[1] * step)) } : item));
+    };
+    window.addEventListener("keydown", handleNudge);
+    return () => window.removeEventListener("keydown", handleNudge);
+  }, [selectedLayerId, selectedImageLayerId, selectedShapeLayerId]);
+
   const zoomToFit = () => setZoom(100);
 
   const getTouchMetrics = (touches: React.TouchList) => {
@@ -985,7 +1023,7 @@ export default function ImageStudioView({
                 <div className="flex items-center justify-between gap-2"><span className="text-[11px] font-semibold text-[#475467]">Formes et traits</span><div className="flex gap-1"><button type="button" onClick={() => addShapeLayer("rectangle")} className="h-7 px-2 rounded border text-[10px]">Rectangle</button><button type="button" onClick={() => addShapeLayer("circle")} className="h-7 px-2 rounded border text-[10px]">Cercle</button><button type="button" onClick={() => addShapeLayer("line")} className="h-7 px-2 rounded border text-[10px]">Ligne</button></div></div>
                 {shapeLayers.map((shape, index) => <div key={shape.id} className={selectedShapeLayerId === shape.id ? "rounded-lg border border-[#0F766E] p-2 space-y-2" : "rounded-lg border border-[#E4E7EC] p-2"}>
                   <button type="button" onClick={() => { setSelectedShapeLayerId(shape.id); setSelectedLayerId(null); setSelectedImageLayerId(null); }} className="text-[11px] font-medium">Forme {index + 1} · {shape.kind === "rectangle" ? "Rectangle" : shape.kind === "circle" ? "Cercle" : "Ligne"}</button>
-                  {selectedShapeLayerId === shape.id && <><div className="grid grid-cols-2 gap-2"><label className="text-[10px] text-[#667085]">Largeur<input type="range" min="5" max="90" value={Math.round(shape.width * 100)} onChange={(e) => updateSelectedShapeLayer({ width: Number(e.target.value) / 100 })} className="w-full accent-[#0F766E]" /></label><label className="text-[10px] text-[#667085]">Hauteur<input type="range" min="1" max="70" value={Math.max(1, Math.round(shape.height * 100))} onChange={(e) => updateSelectedShapeLayer({ height: Number(e.target.value) / 100 })} className="w-full accent-[#0F766E]" /></label></div><div className="grid grid-cols-2 gap-2"><label className="text-[10px] text-[#667085]">Couleur<input type="color" value={shape.color} onChange={(e) => updateSelectedShapeLayer({ color: e.target.value })} className="block h-8 w-full" /></label><label className="text-[10px] text-[#667085]">Opacité<input type="range" min="10" max="100" value={Math.round(shape.opacity * 100)} onChange={(e) => updateSelectedShapeLayer({ opacity: Number(e.target.value) / 100 })} className="w-full accent-[#0F766E]" /></label></div><button type="button" onClick={() => { pushUndo(); setShapeLayers((prev) => prev.filter((item) => item.id !== shape.id)); setSelectedShapeLayerId(null); }} className="h-7 px-2 rounded border border-red-200 text-red-700 text-[10px]">Supprimer la forme</button></>}
+                  {selectedShapeLayerId === shape.id && <><div className="grid grid-cols-2 gap-2"><label className="text-[10px] text-[#667085]">Largeur<input type="range" min="5" max="90" value={Math.round(shape.width * 100)} onChange={(e) => updateSelectedShapeLayer({ width: Number(e.target.value) / 100 })} className="w-full accent-[#0F766E]" /></label><label className="text-[10px] text-[#667085]">Hauteur<input type="range" min="1" max="70" value={Math.max(1, Math.round(shape.height * 100))} onChange={(e) => updateSelectedShapeLayer({ height: Number(e.target.value) / 100 })} className="w-full accent-[#0F766E]" /></label></div><div className="grid grid-cols-2 gap-2"><label className="text-[10px] text-[#667085]">Couleur<input type="color" value={shape.color} onChange={(e) => updateSelectedShapeLayer({ color: e.target.value })} className="block h-8 w-full" /></label><label className="text-[10px] text-[#667085]">Opacité<input type="range" min="10" max="100" value={Math.round(shape.opacity * 100)} onChange={(e) => updateSelectedShapeLayer({ opacity: Number(e.target.value) / 100 })} className="w-full accent-[#0F766E]" /></label></div><div className="flex flex-wrap gap-2"><button type="button" onClick={() => reorderSelectedLayer("back")} className="h-7 px-2 rounded border text-[10px]">Reculer</button><button type="button" onClick={() => reorderSelectedLayer("front")} className="h-7 px-2 rounded border text-[10px]">Avancer</button><button type="button" onClick={() => { pushUndo(); setShapeLayers((prev) => prev.filter((item) => item.id !== shape.id)); setSelectedShapeLayerId(null); }} className="h-7 px-2 rounded border border-red-200 text-red-700 text-[10px]">Supprimer la forme</button></div></>}
                 </div>)}
               </section>
               {textLayers.map((layer, index) => <div key={layer.id} className={`rounded-lg border p-2.5 space-y-2 ${selectedLayerId === layer.id ? "border-[#0F766E] bg-white" : "border-[#E4E7EC] bg-white/70"}`}>
@@ -1003,12 +1041,12 @@ export default function ImageStudioView({
                     <button type="button" onClick={() => updateSelectedLayer({ weight: layer.weight === "700" ? "400" : "700" })} className="h-8 px-3 rounded-lg border text-[11px]">{layer.weight === "700" ? "Gras" : "Normal"}</button>
                     <button type="button" onClick={() => updateSelectedLayer({ italic: !layer.italic })} className="h-8 px-3 rounded-lg border text-[11px]">{layer.italic ? "Italique activé" : "Italique"}</button>
                     <button type="button" onClick={() => updateSelectedLayer({ align: layer.align === "left" ? "center" : layer.align === "center" ? "right" : "left" })} className="h-8 px-3 rounded-lg border text-[11px]">Alignement : {layer.align}</button>
-                    <button type="button" onClick={duplicateSelectedLayer} className="h-8 px-3 rounded-lg border text-[11px]">Dupliquer</button>
+                    <button type="button" onClick={() => reorderSelectedLayer("back")} className="h-8 px-3 rounded-lg border text-[11px]">Reculer</button><button type="button" onClick={() => reorderSelectedLayer("front")} className="h-8 px-3 rounded-lg border text-[11px]">Avancer</button><button type="button" onClick={duplicateSelectedLayer} className="h-8 px-3 rounded-lg border text-[11px]">Dupliquer</button>
                     <button type="button" onClick={() => { pushUndo(); setTextLayers((prev) => prev.filter((item) => item.id !== layer.id)); setSelectedLayerId(null); }} className="h-8 px-3 rounded-lg border border-red-200 text-red-700 text-[11px]">Supprimer</button>
                   </div>
                 </>}
               </div>)}
-              <div className="rounded-lg border border-[#E4E7EC] bg-white p-2.5 space-y-2"><p className="text-[11px] font-semibold text-[#475467]">Précision du placement</p><p className="text-[10px] leading-4 text-[#667085]">La grille aide à aligner les éléments. Pince deux doigts pour zoomer. Déplace deux doigts pour naviguer. La grille reste une aide visuelle, jamais exportée.</p><label className="flex items-center justify-between text-[11px] text-[#475467]"><span>Alignement automatique</span><input type="checkbox" checked={snapToGrid} onChange={(e) => setSnapToGrid(e.target.checked)} className="h-4 w-4 accent-[#0F766E]" /></label></div>
+              <div className="rounded-lg border border-[#E4E7EC] bg-white p-2.5 space-y-2"><p className="text-[11px] font-semibold text-[#475467]">Précision du placement</p><p className="text-[10px] leading-4 text-[#667085]">La grille aide à aligner les éléments. Pince deux doigts pour zoomer, déplace deux doigts pour naviguer. Flèches du clavier : déplacement précis (Maj + flèche : pas plus grand). Les boutons Avancer / Reculer règlent l’ordre des calques. La grille reste une aide visuelle, jamais exportée.</p><label className="flex items-center justify-between text-[11px] text-[#475467]"><span>Alignement automatique</span><input type="checkbox" checked={snapToGrid} onChange={(e) => setSnapToGrid(e.target.checked)} className="h-4 w-4 accent-[#0F766E]" /></label></div>
             </section>
 
             <section className="rounded-xl border border-[#C8DDD6] bg-[#F2FAF7] p-3 space-y-3">
@@ -1149,7 +1187,7 @@ export default function ImageStudioView({
                   <label className="block text-[10px] text-[#667085]">Rotation · {layer.rotation}°<input type="range" min="-180" max="180" value={layer.rotation} onChange={(e) => updateSelectedImageLayer({ rotation: Number(e.target.value) })} className="w-full accent-[#0F766E]" /></label>
                   <label className="block text-[10px] text-[#667085]">Opacité · {Math.round(layer.opacity * 100)}%<input type="range" min="10" max="100" value={Math.round(layer.opacity * 100)} onChange={(e) => updateSelectedImageLayer({ opacity: Number(e.target.value) / 100 })} className="w-full accent-[#0F766E]" /></label>
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" onClick={duplicateSelectedImageLayer} className="h-8 px-3 rounded-lg border text-[11px]">Dupliquer</button>
+                    <button type="button" onClick={() => reorderSelectedLayer("back")} className="h-8 px-3 rounded-lg border text-[11px]">Reculer</button><button type="button" onClick={() => reorderSelectedLayer("front")} className="h-8 px-3 rounded-lg border text-[11px]">Avancer</button><button type="button" onClick={duplicateSelectedImageLayer} className="h-8 px-3 rounded-lg border text-[11px]">Dupliquer</button>
                     <button type="button" onClick={() => { pushUndo(); setImageLayers((prev) => prev.filter((item) => item.id !== layer.id)); setSelectedImageLayerId(null); }} className="h-8 px-3 rounded-lg border border-red-200 text-red-700 text-[11px]">Supprimer</button>
                   </div>
                 </>}
