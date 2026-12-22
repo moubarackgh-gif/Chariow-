@@ -98,8 +98,8 @@ export default function DashboardView({
   ];
 
   return (
-    <div className="space-y-5">
-      <section className="rounded-2xl bg-gradient-to-br from-[#064E46] via-[#0F766E] to-[#16877D] p-5 sm:p-8 text-white shadow-sm">
+    <div className="space-y-5 lg:space-y-8">
+      <section className="rounded-2xl bg-gradient-to-br from-[#064E46] via-[#0F766E] to-[#16877D] p-5 sm:p-8 lg:p-10 text-white shadow-sm">
         <p className="text-sm text-teal-100">{COUNTRY_LABELS[data.profile.country]} · Votre espace créateur</p>
         <h2 className="mt-1 text-2xl sm:text-3xl font-bold">Bonjour {data.profile.displayName.split(" ")[0]}</h2>
         <p className="mt-2 text-sm text-teal-50">Que souhaitez-vous faire aujourd’hui ? Choisissez une tâche ou demandez de l’aide à l’IA.</p>
@@ -107,11 +107,11 @@ export default function DashboardView({
       </section>
       <section className="space-y-3">
         <h3 className="text-lg font-semibold">Commencer une création</h3>
-        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5 xl:gap-4">
           {[createModules[0], createModules[4], createModules[1], createModules[2], createModules[3]].map((mod, i) => {
             const Icon = mod.icon;
             const colors = ["bg-amber-50 text-amber-700", "bg-violet-50 text-violet-700", "bg-rose-50 text-rose-700", "bg-sky-50 text-sky-700", "bg-emerald-50 text-emerald-700"];
-            return <button key={mod.id} onClick={() => onNavigate(mod.id)} className="rounded-2xl border border-[#E4E7EC] bg-white p-4 text-left shadow-sm hover:border-[#0F766E]">
+            return <button key={mod.id} onClick={() => onNavigate(mod.id)} className="rounded-2xl border border-[#E4E7EC] bg-white p-4 lg:p-5 text-left shadow-sm transition hover:border-[#0F766E] hover:shadow-md focus-visible:outline-2 focus-visible:outline-[#0F766E]">
               <span className={`inline-flex rounded-xl p-2.5 ${colors[i]}`}><Icon className="h-5 w-5" /></span>
               <p className="mt-3 font-semibold text-[#101828]">{mod.title}</p>
               <p className="mt-1 text-xs text-[#475467]">{mod.desc}</p>
