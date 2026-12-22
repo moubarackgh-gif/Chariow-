@@ -139,7 +139,7 @@ export default function DashboardView({
           onClick={() => onNavigate("billing")}
           className="text-left p-5 hover:bg-[#FAFAFB] transition-colors cursor-pointer"
         >
-          <p className="text-[12px] text-[#667085]">Crédits texte</p>
+          <p className="text-[12px] text-[#667085]">Quotas IA</p>
           <p className="mt-1 text-[20px] font-bold font-mono tabular-nums text-[#101828]">
             {wallet ? wallet.text.totalUsable : "—"}
           </p>
@@ -158,7 +158,7 @@ export default function DashboardView({
         >
           <p className="text-[12px] text-[#667085]">Images IA</p>
           <p className="mt-1 text-[20px] font-bold font-mono tabular-nums text-[#101828]">
-            {wallet ? wallet.text.purchased : "—"}
+            {wallet ? (wallet.imageAiEnabled ? "Disponible" : "Verrouillé") : "—"}
           </p>
           <p className="mt-0.5 text-[11.5px] text-[#667085]">
             {wallet?.imageAiEnabled ? "Génération activée · 25 quotas/image" : "25 quotas nécessaires par image"}
