@@ -106,9 +106,9 @@ export default function BillingView({
         </div>
         <div className="rounded-xl border border-[#E4E7EC] bg-white p-5">
           <div className="flex items-center gap-2 text-[#667085] text-[12px]"><ShieldCheck className="h-4 w-4" /> Filigrane des exports</div>
-          <p className="mt-2 text-[18px] font-bold text-[#101828]">{watermarkActive ? "Désactivé" : "Activé"}</p>
+          <p className="mt-2 text-[18px] font-bold text-[#101828]">{watermarkActive ? "Désactivé" : "À activer"}</p>
           <p className="mt-1 text-[12px] text-[#667085]">
-            {watermarkActive ? `Jusqu'au ${formatShortDate(wallet!.noWatermarkUntil!)}` : "Option sans filigrane : 1 000 FCFA / 30 jours"}
+            {watermarkActive ? `Jusqu'au ${formatShortDate(wallet!.noWatermarkUntil!)}` : "Le logo PNG officiel transparent doit être intégré aux exports."}
           </p>
         </div>
       </section>
@@ -200,7 +200,7 @@ export default function BillingView({
             </div>
             <button
               type="button"
-              disabled={!amountValid}
+              disabled
               className="mt-4 h-10 w-full rounded-lg bg-[#101828] px-4 text-[13px] font-semibold text-white opacity-70 cursor-not-allowed"
               title="Le paiement SasPay sera activé à l'étape suivante."
             >
@@ -287,7 +287,7 @@ export default function BillingView({
           </section>
 
           <section className="rounded-xl border border-[#E4E7EC] bg-white p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-[15px] font-semibold text-[#101828]">Historique des opérations IA</h2><p className="mt-1 text-[12px] text-[#667085]">Coût technique estimé, calculé à partir de la consommation du modèle.</p></div><span className="text-[12px] font-mono text-[#667085]">Total : {totalModelCost.toFixed(2)} FCFA</span></div>
+            <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-[15px] font-semibold text-[#101828]">Historique des opérations IA</h2><p className="mt-1 text-[12px] text-[#667085]">Coût technique estimé, calculé à partir de la consommation du modèle.</p></div><span className="text-[12px] font-mono text-[#667085]">Dernières opérations : {totalModelCost.toFixed(2)} FCFA</span></div>
             {!wallet?.usageLogs.length ? <p className="mt-4 text-[13px] text-[#667085]">Aucune opération IA enregistrée.</p> : (
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full min-w-[540px] text-[12px]">
