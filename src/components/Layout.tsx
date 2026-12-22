@@ -44,7 +44,7 @@ const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
       { id: "dashboard", label: "Vue d'ensemble", icon: Home },
       { id: "product_genius", label: "ProductGenius", icon: Lightbulb },
       { id: "viral_content", label: "ViralContent", icon: Megaphone },
-      { id: "image_studio", label: "Chariows Studio", icon: ImageIcon },
+      { id: "image_studio", label: "Studio visuel", icon: ImageIcon },
     ],
   },
   {
@@ -65,7 +65,7 @@ const MODULE_TITLES: Record<ModuleId, string> = {
   viral_content: "ViralContent",
   ebook_forge: "Chariows Studio",
   course_builder: "Chariows Studio",
-  image_studio: "Chariows Studio",
+  image_studio: "Studio visuel",
   client_loop: "ClientLoop",
   student_track: "StudentTrack",
   profit_board: "ProfitBoard",
@@ -75,7 +75,7 @@ const MODULE_TITLES: Record<ModuleId, string> = {
 
 const MOBILE_TABS: NavItem[] = [
   { id: "dashboard", label: "Accueil", icon: Home },
-  { id: "image_studio", label: "Chariows Studio", icon: ImageIcon },
+  { id: "image_studio", label: "Studio visuel", icon: ImageIcon },
   { id: "product_genius", label: "Idées", icon: Lightbulb },
   { id: "client_loop", label: "Clients", icon: Users },
   { id: "profit_board", label: "Revenus", icon: LineChart },
