@@ -1313,7 +1313,7 @@ export default function ImageStudioView({
         </div>
       )}
 
-      {/* TAB 2: FREE WORKERS AI TEST */}
+      {/* TAB 2: AI IMAGE GENERATION */}
       {tab === "ai" && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-6 bg-white border border-[#E4E7EC] rounded-xl p-6 space-y-4 text-[13.5px]">
@@ -1375,11 +1375,11 @@ export default function ImageStudioView({
 
             <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
               <span className="text-[12.5px] text-[#667085] tabular-nums">
-                Coût : <strong>0 crédit Chariows · quota de test</strong>
+                Coût : <strong>25 quotas par génération</strong>
               </span>
               <button
                 onClick={handleGenerateAiImage}
-                disabled={aiLoading || !aiPrompt.trim()}
+                disabled={aiLoading || !aiPrompt.trim() || !wallet?.imageAiEnabled}
                 className="h-10 px-5 rounded-lg bg-[#0F766E] hover:bg-[#0D9488] disabled:opacity-45 text-white text-[13px] font-medium inline-flex items-center gap-2 cursor-pointer"
               >
                 {aiLoading && <Loader2 className="w-4 h-4 animate-spin" />}
@@ -1425,7 +1425,7 @@ export default function ImageStudioView({
               </>
             ) : (
               <p className="text-[13.5px] text-[#667085] text-center max-w-[34ch]">
-                Votre visuel IA apparaîtra ici. La génération utilise le quota gratuit Workers AI, sans débiter votre portefeuille Chariows.
+                Votre visuel IA apparaîtra ici. Chaque génération coûte 25 quotas. Aucun quota n'est conservé si le moteur échoue.
               </p>
             )}
           </div>
