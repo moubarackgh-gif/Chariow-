@@ -186,8 +186,12 @@ export default function App() {
     return () => { active = false; };
   }, [session]);
 
-  const handleLegacyWalletUpdate = useCallback((legacyState: WalletState) => {
+  const handleLegacyWalletUpdate = useCallback((legacyState: WalletState | null) => {
     setWallet(legacyState);
+    if (!legacyState) {
+      setQuotaWallet(null);
+      return;
+    }
     void fetchWalletState()
       .then((quotaState) => {
         setQuotaWallet(quotaState);
