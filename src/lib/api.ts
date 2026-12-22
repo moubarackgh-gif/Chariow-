@@ -168,7 +168,7 @@ export async function createSasPayCheckout(productCode: string): Promise<{ check
   return data;
 }
 
-export async function readImageText(image: string): Promise<{ text: string; creditsCharged?: number }> {
+export async function readImageText(image: string): Promise<{ text: string; creditsCharged?: number; wallet?: WalletState | null }> {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) throw new Error("Connecte-toi pour analyser cette image.");
   const res = await fetch("/api/ai/image-ocr", {
@@ -178,5 +178,5 @@ export async function readImageText(image: string): Promise<{ text: string; cred
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || "La lecture du texte a échoué.");
-  return data;
+  return { ...data, wallet: data.wallet ? quotaWalletToLegacyWallet(data.wallet as QuotaWalletState) : null };
 }
