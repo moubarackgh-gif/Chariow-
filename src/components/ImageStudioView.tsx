@@ -186,6 +186,9 @@ export default function ImageStudioView({
   const [zoom, setZoom] = useState(100);
   const [showGrid, setShowGrid] = useState(true);
   const [snapToGrid, setSnapToGrid] = useState(true);
+  const workspaceViewportRef = useRef<HTMLDivElement | null>(null);
+  const touchGestureRef = useRef<{ distance: number; centerX: number; centerY: number } | null>(null);
+  const multiTouchActiveRef = useRef(false);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [maskMode, setMaskMode] = useState(false);
   const [maskHasMarks, setMaskHasMarks] = useState(false);
@@ -596,6 +599,7 @@ export default function ImageStudioView({
     setShapeLayers((prev) => prev.map((layer) => layer.id === selectedShapeLayerId ? { ...layer, ...patch } : layer));
   };
   const handleCanvasPointerDown = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    if (multiTouchActiveRef.current) return;
     const canvas = canvasRef.current; if (!canvas) return;
     if (maskMode) {
       const mask = maskCanvasRef.current; const preview = maskPreviewCanvasRef.current;
@@ -640,6 +644,7 @@ export default function ImageStudioView({
     setSelectedLayerId(null); setSelectedImageLayerId(null); setSelectedShapeLayerId(null);
   };
   const handleCanvasPointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    if (multiTouchActiveRef.current) return;
     if (maskMode && isPainting) {
       const canvas = canvasRef.current; const mask = maskCanvasRef.current; const preview = maskPreviewCanvasRef.current;
       if (!canvas || !mask || !preview) return;
@@ -664,6 +669,50 @@ export default function ImageStudioView({
   };
   const handleCanvasPointerUp = () => { setIsPainting(false); setDraggingLayerId(null); setDraggingImageLayerId(null); setDraggingShapeLayerId(null); };
   const zoomToFit = () => setZoom(100);
+
+  const getTouchMetrics = (touches: React.TouchList) => {
+    const first = touches[0];
+    const second = touches[1];
+    if (!first || !second) return null;
+    return {
+      distance: Math.hypot(second.clientX - first.clientX, second.clientY - first.clientY),
+      centerX: (first.clientX + second.clientX) / 2,
+      centerY: (first.clientY + second.clientY) / 2,
+    };
+  };
+
+  const handleWorkspaceTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
+    if (event.touches.length < 2) return;
+    const metrics = getTouchMetrics(event.touches);
+    if (!metrics) return;
+    multiTouchActiveRef.current = true;
+    touchGestureRef.current = metrics;
+  };
+
+  const handleWorkspaceTouchMove = (event: React.TouchEvent<HTMLDivElement>) => {
+    if (event.touches.length < 2) return;
+    const metrics = getTouchMetrics(event.touches);
+    const previous = touchGestureRef.current;
+    const viewport = workspaceViewportRef.current;
+    if (!metrics || !previous || !viewport) return;
+    event.preventDefault();
+    if (previous.distance > 0) {
+      const ratio = metrics.distance / previous.distance;
+      if (Number.isFinite(ratio) && Math.abs(ratio - 1) > 0.002) {
+        setZoom((current) => Math.max(25, Math.min(300, Math.round(current * ratio))));
+      }
+    }
+    viewport.scrollLeft -= metrics.centerX - previous.centerX;
+    viewport.scrollTop -= metrics.centerY - previous.centerY;
+    touchGestureRef.current = metrics;
+  };
+
+  const handleWorkspaceTouchEnd = (event: React.TouchEvent<HTMLDivElement>) => {
+    if (event.touches.length < 2) {
+      touchGestureRef.current = null;
+      multiTouchActiveRef.current = false;
+    }
+  };
 
   const handleAddImageLayer = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -882,7 +931,7 @@ export default function ImageStudioView({
               tab === "editor" ? "bg-white text-[#101828] shadow-sm" : "text-[#475467]"
             }`}
           >
-            Éditeur & Mockups (0 crédit)
+            Création graphique
           </button>
           <button
             onClick={() => setTab("ai")}
@@ -891,7 +940,7 @@ export default function ImageStudioView({
               tab === "ai" ? "bg-white text-[#101828] shadow-sm" : "text-[#475467]"
             } cursor-pointer`}
           >
-            Atelier IA image · test gratuit
+            Génération IA
           </button>
           <button
             onClick={() => setTab("gallery")}
@@ -899,7 +948,7 @@ export default function ImageStudioView({
               tab === "gallery" ? "bg-white text-[#101828] shadow-sm" : "text-[#475467]"
             }`}
           >
-            Ma galerie ({assets.length})
+            Bibliothèque ({assets.length})
           </button>
         </div>
 
@@ -959,7 +1008,7 @@ export default function ImageStudioView({
                   </div>
                 </>}
               </div>)}
-              <div className="rounded-lg border border-[#E4E7EC] bg-white p-2.5 space-y-2"><p className="text-[11px] font-semibold text-[#475467]">Précision du placement</p><p className="text-[10px] leading-4 text-[#667085]">La grille aide à aligner les éléments. Le zoom se règle directement au-dessus du plan de travail.</p><label className="flex items-center justify-between text-[11px] text-[#475467]"><span>Alignement automatique</span><input type="checkbox" checked={snapToGrid} onChange={(e) => setSnapToGrid(e.target.checked)} className="h-4 w-4 accent-[#0F766E]" /></label></div>
+              <div className="rounded-lg border border-[#E4E7EC] bg-white p-2.5 space-y-2"><p className="text-[11px] font-semibold text-[#475467]">Précision du placement</p><p className="text-[10px] leading-4 text-[#667085]">La grille aide à aligner les éléments. Pince deux doigts pour zoomer. Déplace deux doigts pour naviguer. La grille reste une aide visuelle, jamais exportée.</p><label className="flex items-center justify-between text-[11px] text-[#475467]"><span>Alignement automatique</span><input type="checkbox" checked={snapToGrid} onChange={(e) => setSnapToGrid(e.target.checked)} className="h-4 w-4 accent-[#0F766E]" /></label></div>
             </section>
 
             <section className="rounded-xl border border-[#C8DDD6] bg-[#F2FAF7] p-3 space-y-3">
@@ -1164,20 +1213,29 @@ export default function ImageStudioView({
               <div className="flex items-center gap-1.5">
                 <button type="button" onClick={() => setZoom(v => Math.max(25, v - 10))} aria-label="Dézoomer" className="h-8 w-8 rounded-lg border bg-white text-lg">−</button>
                 <span className="min-w-[3rem] text-center text-[11px] font-semibold tabular-nums">{zoom}%</span>
-                <button type="button" onClick={() => setZoom(v => Math.min(200, v + 10))} aria-label="Zoomer" className="h-8 w-8 rounded-lg border bg-white text-lg">+</button>
+                <button type="button" onClick={() => setZoom(v => Math.min(300, v + 10))} aria-label="Zoomer" className="h-8 w-8 rounded-lg border bg-white text-lg">+</button>
                 <button type="button" onClick={zoomToFit} className="h-8 rounded-lg border bg-white px-2 text-[10px]">Ajuster</button>
                 <button type="button" onClick={() => setShowGrid(v => !v)} className="h-8 rounded-lg border bg-white px-2 text-[10px]">{showGrid ? "Grille ✓" : "Grille"}</button>
               </div>
             </div>
-            <div className="relative h-[min(72vh,820px)] min-h-[340px] overflow-auto p-4 sm:p-6" style={showGrid ? { backgroundImage: "linear-gradient(rgba(148,163,184,.13) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.13) 1px, transparent 1px)", backgroundSize: "24px 24px" } : undefined}>
+            <div
+              ref={workspaceViewportRef}
+              className="relative h-[min(72vh,820px)] min-h-[340px] overflow-auto p-4 sm:p-6"
+              onTouchStart={handleWorkspaceTouchStart}
+              onTouchMove={handleWorkspaceTouchMove}
+              onTouchEnd={handleWorkspaceTouchEnd}
+              onTouchCancel={handleWorkspaceTouchEnd}
+              style={{ touchAction: "pan-x pan-y" }}
+            >
               <div className="relative mx-auto flex min-h-full w-full items-start justify-center">
                 <div className="relative shrink-0" style={{ width: `${zoom}%`, maxWidth: zoom <= 100 ? "100%" : "none" }}>
                   <canvas ref={canvasRef} aria-label="Plan de travail. Faites glisser les éléments pour les déplacer." onPointerDown={handleCanvasPointerDown} onPointerMove={handleCanvasPointerMove} onPointerUp={handleCanvasPointerUp} onPointerCancel={handleCanvasPointerUp} style={{ display: "block", width: "100%", height: "auto", touchAction: "none", cursor: maskMode ? "crosshair" : "grab" }} className="rounded-xl shadow-[0_18px_55px_rgba(16,24,40,0.18)] bg-white ring-1 ring-black/5" />
-                  <canvas ref={maskPreviewCanvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full rounded-xl" />
+                  {showGrid && <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 rounded-xl" style={{ backgroundImage: "linear-gradient(rgba(15,118,110,.30) 1px, transparent 1px), linear-gradient(90deg, rgba(15,118,110,.30) 1px, transparent 1px)", backgroundSize: "24px 24px", mixBlendMode: "multiply" }} />}
+                  <canvas ref={maskPreviewCanvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 h-full w-full rounded-xl" />
                 </div>
               </div>
             </div>
-            <div className="border-t border-[#D7DDE5] bg-white px-3 py-2 text-[10px] text-[#667085]">{snapToGrid ? "Alignement magnétique activé" : "Placement libre"} · La grille n’apparaît pas dans l’export PNG.</div>
+            <div className="border-t border-[#D7DDE5] bg-white px-3 py-2 text-[10px] text-[#667085]">{snapToGrid ? "Alignement magnétique activé" : "Placement libre"} · Pincement à deux doigts : zoom · Glissement à deux doigts : déplacement · Grille non exportée.</div>
           </div>
         </div>
       )}
