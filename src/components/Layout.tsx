@@ -79,8 +79,8 @@ const MOBILE_TABS: NavItem[] = [
   { id: "dashboard", label: "Accueil", icon: Home },
   { id: "image_studio", label: "Studio visuel", icon: ImageIcon },
   { id: "product_genius", label: "Idées", icon: Lightbulb },
-  { id: "client_loop", label: "Clients", icon: Users },
-  { id: "profit_board", label: "Revenus", icon: LineChart },
+  { id: "ebook_forge", label: "Ebooks", icon: BookOpen },
+  { id: "course_builder", label: "Cours", icon: Users },
 ];
 
 export default function Layout({
@@ -251,7 +251,7 @@ export default function Layout({
       {/* Mobile Bottom Tab Bar */}
       <nav
         aria-label="Navigation principale mobile"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#E4E7EC] grid grid-cols-5 pt-1 pb-safe"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#E4E7EC] grid grid-cols-6 pt-1 pb-safe"
       >
         {MOBILE_TABS.map((tab) => {
           const Icon = tab.icon;
@@ -269,6 +269,9 @@ export default function Layout({
             </button>
           );
         })}
+        <button onClick={() => setMobileMenuOpen(true)} aria-label="Plus de modules" className="min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium text-[#475467]">
+          <Menu className="w-5 h-5" /><span>Plus</span>
+        </button>
       </nav>
 
       {/* Mobile Full Module Drawer */}
@@ -319,7 +322,8 @@ export default function Layout({
                 </div>
               ))}
             </div>
-            <div className="p-4 border-t border-[#E4E7EC]">
+            <div className="p-4 border-t border-[#E4E7EC] space-y-2">
+              <button onClick={() => { setMobileMenuOpen(false); onOpenAssistant(); }} className="w-full min-h-11 rounded-xl bg-[#E0F2EF] text-[#0F766E] font-semibold">Assistant IA</button>
               <PWAInstallButton />
             </div>
           </div>
