@@ -1170,7 +1170,7 @@ export default function ImageStudioView({
               </div>
             </div>
             <div className="relative h-[min(72vh,820px)] min-h-[340px] overflow-auto p-4 sm:p-6" style={showGrid ? { backgroundImage: "linear-gradient(rgba(148,163,184,.13) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.13) 1px, transparent 1px)", backgroundSize: "24px 24px" } : undefined}>
-              <div className="relative mx-auto flex min-h-full w-full items-start justify-center" style={{ minWidth: zoom > 100 ? `${zoom}%` : "100%" }}>
+              <div className="relative mx-auto flex min-h-full w-full items-start justify-center">
                 <div className="relative shrink-0" style={{ width: `${zoom}%`, maxWidth: zoom <= 100 ? "100%" : "none" }}>
                   <canvas
                     ref={canvasRef}
