@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Download, Loader2, Save, Sparkles, Trash2, Undo2, Upload } from "lucide-react";
+import { Download, Loader2, Save, Sparkles, Trash2, Undo2, Upload, Type, Shapes, Image as PictureIcon, SlidersHorizontal } from "lucide-react";
 import type { StudioAsset, StudioDraftPayload, WalletState } from "../types/app";
 import { compressImageToWebp, formatShortDate, makeId } from "../lib/format";
 import { generateAiImage, readImageText } from "../lib/api";
@@ -158,6 +158,8 @@ export default function ImageStudioView({
   onGoToBilling,
 }: ImageStudioViewProps) {
   const [tab, setTab] = useState<"editor" | "ai" | "gallery">("editor");
+
+  const [tool, setTool] = useState<"text" | "objects" | "background" | "settings">("text");
 
   // Editor state
   const [format, setFormat] = useState<"3:4" | "1:1" | "9:16" | "16:9">("3:4");
@@ -1004,7 +1006,7 @@ export default function ImageStudioView({
       {tab === "editor" && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 xl:gap-7 items-start">
           {/* Controls */}
-          <div className="order-2 lg:order-1 lg:col-span-4 bg-white border border-[#E4E7EC] rounded-2xl p-3 sm:p-5 space-y-4 text-[13px] shadow-sm lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
+          <div className="order-2 lg:order-1 lg:col-span-3 bg-white border border-[#E4E7EC] rounded-2xl p-3 sm:p-4 space-y-4 text-[13px] shadow-sm lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
             <div className="flex items-center justify-between">
               <h2 className="text-[15px] font-semibold text-[#101828]">Réglages visuels</h2>
               <button
@@ -1017,6 +1019,12 @@ export default function ImageStudioView({
               </button>
             </div>
 
+            <div className="grid grid-cols-4 gap-1" role="group" aria-label="Outils de création">
+              {([["text", Type, "Texte"], ["objects", Shapes, "Objets"], ["background", PictureIcon, "Fond"], ["settings", SlidersHorizontal, "Réglages"]] as const).map(([id, Icon, label]) => (
+                <button key={id} type="button" aria-pressed={tool === id} onClick={() => setTool(id)} className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg text-[10px] font-semibold ${tool === id ? "bg-[#DDF5EF] text-[#087568]" : "bg-[#F2F4F7] text-[#475467]"}`}><Icon className="h-4 w-4" />{label}</button>
+              ))}
+            </div>
+            <div hidden={tool !== "text"}>
             <section className="rounded-xl border border-[#E4E7EC] bg-[#F8FAFC] p-3 space-y-3">
               <div className="flex items-center justify-between gap-2"><div><p className="text-[12px] font-semibold text-[#101828]">Mes éléments texte</p><p className="text-[11px] text-[#667085]">Ajoutez et déplacez vos textes.</p></div><button type="button" onClick={addTextLayer} className="h-9 px-3 rounded-lg bg-[#0F766E] text-white text-[12px] font-semibold">+ Ajouter</button></div>
               <section className="rounded-lg border border-[#E4E7EC] bg-white/70 p-2.5 space-y-2">
@@ -1049,6 +1057,8 @@ export default function ImageStudioView({
               <div className="rounded-lg border border-[#E4E7EC] bg-white p-2.5 space-y-2"><p className="text-[11px] font-semibold text-[#475467]">Précision du placement</p><p className="text-[10px] leading-4 text-[#667085]">La grille aide à aligner les éléments. Pince deux doigts pour zoomer, déplace deux doigts pour naviguer. Flèches du clavier : déplacement précis (Maj + flèche : pas plus grand). Les boutons Avancer / Reculer règlent l’ordre des calques. La grille reste une aide visuelle, jamais exportée.</p><label className="flex items-center justify-between text-[11px] text-[#475467]"><span>Alignement automatique</span><input type="checkbox" checked={snapToGrid} onChange={(e) => setSnapToGrid(e.target.checked)} className="h-4 w-4 accent-[#0F766E]" /></label></div>
             </section>
 
+            </div>
+            <div hidden={tool !== "objects"}>
             <section className="rounded-xl border border-[#C8DDD6] bg-[#F2FAF7] p-3 space-y-3">
               <div><p className="text-[12px] font-semibold text-[#102B2A]">Reconstruction intelligente du fond</p><p className="mt-1 text-[11px] leading-5 text-[#52635D]">Active le pinceau puis peins sur les textes à retirer. Les zones rouges seront reconstruites par IA ; le reste de l'image est préservé autant que possible.</p></div>
               <div className="flex flex-wrap gap-2">
@@ -1064,6 +1074,8 @@ export default function ImageStudioView({
               </div>
               {imageEditError && <p className="rounded-lg border border-red-200 bg-red-50 p-2 text-[11px] text-red-700">{imageEditError}</p>}
             </section>
+            </div>
+            <div hidden={tool !== "settings"}>
             <div className="grid grid-cols-2 gap-3">
               <label className="space-y-1">
                 <span className="text-[#475467]">Format</span>
@@ -1099,6 +1111,8 @@ export default function ImageStudioView({
               </label>
             </div>
 
+            </div>
+            <div hidden={tool !== "background"}>
             <div className="space-y-1.5">
               <span className="text-[#475467] block">Arrière-plan prédéfini ou image</span>
               <label className="flex min-h-10 items-center justify-center gap-2 rounded-lg border border-[#0F766E] bg-[#F0FDFA] px-3 text-[12px] font-semibold text-[#0F766E] cursor-pointer"><Upload className="h-4 w-4" /> Importer une image IA à modifier<input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={handleImportImageForEditing} /></label>
@@ -1194,6 +1208,8 @@ export default function ImageStudioView({
               </div>)}
             </section>
 
+            </div>
+            <div hidden={tool !== "settings"}>
             <div className="grid grid-cols-2 gap-3 items-center pt-1">
               <label className="space-y-1">
                 <span className="text-[#475467] tabular-nums">Voile lisibilité ({scrim}%)</span>
@@ -1225,6 +1241,7 @@ export default function ImageStudioView({
               />
             </label>
 
+            </div>
             <div className="pt-2 flex flex-wrap gap-2">
               <button
                 onClick={handleExportPng}
@@ -1245,7 +1262,7 @@ export default function ImageStudioView({
           </div>
 
           {/* Espace de création graphique */}
-          <div className="order-1 lg:order-2 lg:col-span-8 min-w-0 rounded-2xl border border-[#DDE3EA] bg-[#E9EDF2] shadow-inner overflow-hidden">
+          <div className="order-1 lg:order-2 lg:col-span-9 min-w-0 rounded-2xl border border-[#DDE3EA] bg-[#E9EDF2] shadow-inner overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D7DDE5] bg-white px-3 py-2.5">
               <div className="text-[12px] font-semibold text-[#344054]">▦ Espace de création <span className="hidden sm:inline text-[10px] font-normal text-[#98A2B3]">· {FORMAT_DIMENSIONS[format].w} × {FORMAT_DIMENSIONS[format].h}</span></div>
               <div className="flex items-center gap-1.5">
