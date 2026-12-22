@@ -13,30 +13,28 @@ export const VISUAL_COMMANDS = [
   { code: "/Sans-texte", label: "Zéro texte", instruction: "Image strictement sans texte : aucun mot, lettre, chiffre, logo, signature, filigrane ou faux caractère." },
 ] as const;
 
-const COMMAND_MAP = new Map(VISUAL_COMMANDS.map((item) => [item.code.toLowerCase(), item]));
+const COMMAND_MAP = new Map<string, (typeof VISUAL_COMMANDS)[number]>(VISUAL_COMMANDS.map((item) => [item.code.toLowerCase(), item]));
+// Accept natural spellings, accents and aliases typed on mobile.
+const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[-_\s]/g, "");
+for (const item of VISUAL_COMMANDS) COMMAND_MAP.set(normalize(item.code), item);
+for (const alias of ["/sans texte", "/sans-texte", "/sans-texte", "/sanstext", "/sans texte svp"]) {
+  COMMAND_MAP.set(normalize(alias), VISUAL_COMMANDS[11]);
+}
 
 export function expandVisualPrompt(rawPrompt: string): { prompt: string; commands: string[] } {
-  const normalized = rawPrompt.replace(/\/Objectif\s+premium/gi, "/Objectif-premium");
   const commands: string[] = [];
   const instructions: string[] = [];
-  const remaining: string[] = [];
-
-  for (const line of normalized.split(/\r?\n/)) {
-    const tokens = line.match(/\/[^\s]+/g) || [];
-    let description = line;
-    for (const token of tokens) {
-      const command = COMMAND_MAP.get(token.toLowerCase());
-      if (!command) continue;
+  // Match multi-word commands before single tokens; leave unknown slash text intact.
+  const normalized = rawPrompt.replace(/\/(?:objectif\s+premium|sans\s+texte|espace\s+texte)(?=\s|[.,;:!?]|$)/gi, (match) => match.replace(/\s+/g, "-"));
+  const description = normalized.replace(/\/[\p{L}\p{N}_-]+/gu, (token) => {
+    const command = COMMAND_MAP.get(token.toLowerCase()) || COMMAND_MAP.get(normalize(token));
+    if (!command) return token;
+    if (!commands.includes(command.code)) {
       commands.push(command.code);
       instructions.push(command.instruction);
-      description = description.replace(token, " ");
     }
-    description = description.replace(/\s+/g, " ").trim();
-    if (description) remaining.push(description);
-  }
-
-  return {
-    commands,
-    prompt: [remaining.join("\n"), ...instructions].filter(Boolean).join("\n\n"),
-  };
+    return " ";
+  }).replace(/[ \t]+/g, " ").trim();
+  const noText = "IMPORTANT : ne produire aucun texte, aucune lettre, aucun chiffre, aucun logo, aucune signature ni filigrane. Laisser les zones de texte vierges ; le texte sera ajouté séparément par l’utilisateur.";
+  return { commands, prompt: [description, ...instructions, noText].filter(Boolean).join("\n\n") };
 }
