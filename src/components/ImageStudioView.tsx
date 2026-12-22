@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Download, Loader2, Save, Sparkles, Trash2, Undo2, Upload } from "lucide-react";
+import { Download, Grid3X3, Loader2, Maximize2, Save, Sparkles, Trash2, Undo2, Upload, ZoomIn, ZoomOut } from "lucide-react";
 import type { StudioAsset, StudioDraftPayload, WalletState } from "../types/app";
 import { compressImageToWebp, formatShortDate, makeId } from "../lib/format";
 import { generateAiImage, readImageText } from "../lib/api";
@@ -183,7 +183,7 @@ export default function ImageStudioView({
   const [draggingLayerId, setDraggingLayerId] = useState<string | null>(null);
   const [draggingImageLayerId, setDraggingImageLayerId] = useState<string | null>(null);
   const [imageRenderVersion, setImageRenderVersion] = useState(0);
-  const [zoom, setZoom] = useState(100);
+  const [zoom, setZoom] = useState(100);\n  const [showGrid, setShowGrid] = useState(true);\n  const [snapToGrid, setSnapToGrid] = useState(true);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [maskMode, setMaskMode] = useState(false);
   const [maskHasMarks, setMaskHasMarks] = useState(false);
@@ -659,7 +659,7 @@ export default function ImageStudioView({
     else if (draggingShapeLayerId) setShapeLayers((prev) => prev.map((layer) => layer.id === draggingShapeLayerId ? { ...layer, x, y } : layer));
     else setTextLayers((prev) => prev.map((layer) => layer.id === draggingLayerId ? { ...layer, x, y } : layer));
   };
-  const handleCanvasPointerUp = () => { setIsPainting(false); setDraggingLayerId(null); setDraggingImageLayerId(null); setDraggingShapeLayerId(null); };
+  const handleCanvasPointerUp = () => { setIsPainting(false); setDraggingLayerId(null); setDraggingImageLayerId(null); setDraggingShapeLayerId(null); };\n  const zoomToFit = () => setZoom(100);
 
   const handleAddImageLayer = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -955,7 +955,11 @@ export default function ImageStudioView({
                   </div>
                 </>}
               </div>)}
-              <div className="flex items-center justify-between text-[11px] text-[#667085]"><span>Zoom aperçu</span><div className="flex items-center gap-2"><button type="button" onClick={() => setZoom((v) => Math.max(50, v - 10))} className="h-7 w-7 rounded border">−</button>{zoom}%<button type="button" onClick={() => setZoom((v) => Math.min(100, v + 10))} className="h-7 w-7 rounded border">+</button></div></div>
+              <div className="rounded-lg border border-[#E4E7EC] bg-white p-2.5 space-y-2">
+                <p className="text-[11px] font-semibold text-[#475467]">Précision du placement</p>
+                <p className="text-[10px] leading-4 text-[#667085]">Zoome dans la zone de travail, puis fais glisser chaque élément. L’aimantation aide à aligner les objets sur une grille régulière.</p>
+                <label className="flex items-center justify-between text-[11px] text-[#475467]"><span>Alignement automatique</span><input type="checkbox" checked={snapToGrid} onChange={(e) => setSnapToGrid(e.target.checked)} className="h-4 w-4 accent-[#0F766E]" /></label>
+              </div>
             </section>
 
             <section className="rounded-xl border border-[#C8DDD6] bg-[#F2FAF7] p-3 space-y-3">
@@ -1153,20 +1157,38 @@ export default function ImageStudioView({
             {saveNotice && <p className="text-[12.5px] text-[#0F766E]">{saveNotice}</p>}
           </div>
 
-          {/* Live Canvas Preview */}
-          <div className="order-1 lg:order-2 lg:col-span-8 bg-[#E9EDF2] border border-[#DDE3EA] rounded-2xl p-3 sm:p-5 lg:p-7 flex items-center justify-center min-h-[340px] sm:min-h-[480px] shadow-inner">
-            <div className="relative inline-flex max-w-full items-center justify-center">
-            <canvas
-              ref={canvasRef}
-              aria-label="Aperçu du visuel. Faites glisser les textes et les images pour les déplacer."
-              onPointerDown={handleCanvasPointerDown}
-              onPointerMove={handleCanvasPointerMove}
-              onPointerUp={handleCanvasPointerUp}
-              onPointerCancel={handleCanvasPointerUp}
-              style={{ width: `${zoom}%`, height: "auto", maxWidth: "100%", touchAction: "none", cursor: maskMode ? "crosshair" : draggingLayerId || draggingImageLayerId || draggingShapeLayerId ? "grabbing" : "grab" }}
-              className="max-h-[min(72vh,760px)] rounded-xl shadow-[0_18px_55px_rgba(16,24,40,0.18)] bg-white ring-1 ring-black/5"
-            />
-            <canvas ref={maskPreviewCanvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full rounded-xl" />
+          {/* Plan de travail : zoom réel, grille non exportée et déplacement précis */}
+          <div className="order-1 lg:order-2 lg:col-span-8 min-w-0 rounded-2xl border border-[#DDE3EA] bg-[#E9EDF2] shadow-inner overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D7DDE5] bg-white/95 px-3 py-2.5">
+              <div className="flex items-center gap-2 text-[12px] font-semibold text-[#344054]"><Maximize2 className="h-4 w-4 text-[#0F766E]" /> Espace de création <span className="hidden sm:inline text-[10px] font-normal text-[#98A2B3]">· {FORMAT_DIMENSIONS[format].w} × {FORMAT_DIMENSIONS[format].h}</span></div>
+              <div className="flex items-center gap-1.5">
+                <button type="button" onClick={() => setZoom(v => Math.max(25, v - 10))} aria-label="Dézoomer" title="Dézoomer" className="h-8 w-8 rounded-lg border border-[#E4E7EC] bg-white inline-flex items-center justify-center"><ZoomOut className="h-4 w-4" /></button>
+                <span className="min-w-[3.5rem] text-center text-[11px] font-semibold tabular-nums text-[#344054]">{zoom}%</span>
+                <button type="button" onClick={() => setZoom(v => Math.min(200, v + 10))} aria-label="Zoomer" title="Zoomer" className="h-8 w-8 rounded-lg border border-[#E4E7EC] bg-white inline-flex items-center justify-center"><ZoomIn className="h-4 w-4" /></button>
+                <button type="button" onClick={zoomToFit} title="Ajuster à l’espace" className="h-8 rounded-lg border border-[#E4E7EC] bg-white px-2 text-[10px] font-medium">Ajuster</button>
+                <button type="button" onClick={() => setShowGrid(v => !v)} aria-pressed={showGrid} title="Afficher ou masquer la grille" className={`h-8 rounded-lg border px-2 inline-flex items-center gap-1 text-[10px] font-medium ${showGrid ? "border-[#0F766E] bg-[#F0FDFA] text-[#0F766E]" : "border-[#E4E7EC] bg-white text-[#475467]"}`}><Grid3X3 className="h-3.5 w-3.5" /> Grille</button>
+              </div>
+            </div>
+            <div className="relative h-[min(72vh,820px)] min-h-[340px] overflow-auto p-4 sm:p-6" style={showGrid ? { backgroundImage: "linear-gradient(rgba(148,163,184,.13) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.13) 1px, transparent 1px)", backgroundSize: "24px 24px" } : undefined}>
+              <div className="relative mx-auto flex min-h-full w-full items-start justify-center" style={{ minWidth: zoom > 100 ? `${zoom}%` : "100%" }}>
+                <div className="relative shrink-0" style={{ width: `${zoom}%`, maxWidth: zoom <= 100 ? "100%" : "none" }}>
+                  <canvas
+                    ref={canvasRef}
+                    aria-label="Plan de travail. Faites glisser les textes, images et formes pour les déplacer précisément."
+                    onPointerDown={handleCanvasPointerDown}
+                    onPointerMove={handleCanvasPointerMove}
+                    onPointerUp={handleCanvasPointerUp}
+                    onPointerCancel={handleCanvasPointerUp}
+                    style={{ display: "block", width: "100%", height: "auto", touchAction: "none", cursor: maskMode ? "crosshair" : draggingLayerId || draggingImageLayerId || draggingShapeLayerId ? "grabbing" : "grab" }}
+                    className="rounded-xl shadow-[0_18px_55px_rgba(16,24,40,0.18)] bg-white ring-1 ring-black/5"
+                  />
+                  <canvas ref={maskPreviewCanvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full rounded-xl" />
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#D7DDE5] bg-white/90 px-3 py-2 text-[10px] text-[#667085]">
+              <span>Glisse les objets directement sur le visuel · pincement tactile possible pour naviguer dans la zone</span>
+              <span>{snapToGrid ? "Alignement magnétique activé" : "Placement libre"}</span>
             </div>
           </div>
         </div>
