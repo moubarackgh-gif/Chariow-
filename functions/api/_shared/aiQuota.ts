@@ -95,6 +95,13 @@ export interface ReservationResult {
   free_remaining?: number;
 }
 
+export function assertAiBillingReady(env: AiEnvironment): Response | null {
+  if (!env.AI_USAGE_SIGNING_SECRET || env.AI_USAGE_SIGNING_SECRET.length < 32) {
+    return Response.json({ error: "Le portefeuille IA n'est pas encore configuré de manière sécurisée." }, { status: 503 });
+  }
+  return null;
+}
+
 export async function reserveAiOperation(token: string, idempotencyKey: string, action: string): Promise<ReservationResult> {
   return supabaseRequest<ReservationResult>("/rest/v1/rpc/reserve_ai_operation", token, {
     method: "POST",
@@ -134,7 +141,7 @@ export async function finalizeAiOperation(args: {
   const signature = await hmacSignature(secret, signedValue);
   const neurons = Math.max(0, args.neurons || 0);
   const costXofEst = neurons * WORKERS_AI_USD_PER_1000_NEURONS / 1000 * USD_TO_XOF_ESTIMATE;
-  await supabaseRequest("/rest/v1/rpc/finalize_ai_operation", args.token, {
+  const result = await supabaseRequest<{ ok?: boolean; code?: string }>("/rest/v1/rpc/finalize_ai_operation", args.token, {
     method: "POST",
     body: JSON.stringify({
       p_idempotency_key: args.idempotencyKey,
@@ -150,6 +157,7 @@ export async function finalizeAiOperation(args: {
       p_signature: signature,
     }),
   });
+  if (result?.ok === false) throw new Error(result.code || "AI_FINALIZE_FAILED");
 }
 
 async function readRows<T>(table: string, query: Record<string, string>, token: string): Promise<T[]> {
