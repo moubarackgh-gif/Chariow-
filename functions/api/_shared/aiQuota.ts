@@ -103,10 +103,15 @@ export function assertAiBillingReady(env: AiEnvironment): Response | null {
 }
 
 export async function reserveAiOperation(token: string, idempotencyKey: string, action: string): Promise<ReservationResult> {
-  return supabaseRequest<ReservationResult>("/rest/v1/rpc/reserve_ai_operation", token, {
-    method: "POST",
-    body: JSON.stringify({ p_idempotency_key: idempotencyKey, p_action: action }),
-  });
+  try {
+    return await supabaseRequest<ReservationResult>("/rest/v1/rpc/reserve_ai_operation", token, {
+      method: "POST",
+      body: JSON.stringify({ p_idempotency_key: idempotencyKey, p_action: action }),
+    });
+  } catch (error) {
+    console.error("[Chariows AI] Quota reservation unavailable:", String(error).slice(0, 400));
+    return { ok: false, code: "AI_RESERVATION_FAILED" };
+  }
 }
 
 async function hmacSignature(secret: string, value: string): Promise<string> {
@@ -252,8 +257,8 @@ export function actionErrorResponse(code: string, balance?: number, required?: n
   if (code === "DUPLICATE_REQUEST") {
     return Response.json({ error: "Cette demande a déjà été traitée. Actualise ton espace avant de réessayer.", code }, { status: 409 });
   }
-  if (code === "AI_TEMPORARILY_DISABLED") {
-    return Response.json({ error: "Le service IA est temporairement suspendu pour protéger le budget.", code }, { status: 503 });
+  if (code === "AI_TEMPORARILY_DISABLED" || code === "AI_RESERVATION_FAILED") {
+    return Response.json({ error: "Le service IA est temporairement indisponible. Aucun quota n'a été consommé.", code }, { status: 503 });
   }
   return Response.json({ error: "Impossible de réserver cette opération IA.", code }, { status: 400 });
 }
