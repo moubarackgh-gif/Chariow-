@@ -213,6 +213,7 @@ export default function ImageStudioView({
   const [aiGeneratedUrl, setAiGeneratedUrl] = useState<string | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const renderPendingRef = useRef(false);
   const maskCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const maskPreviewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const bgImageCacheRef = useRef<Record<string, HTMLImageElement>>({});
@@ -549,6 +550,7 @@ export default function ImageStudioView({
       }
     };
 
+    renderPendingRef.current = false;
     if (!bgUrl) {
       renderScene(undefined);
       return;
@@ -560,14 +562,24 @@ export default function ImageStudioView({
       return;
     }
 
+    let cancelled = false;
+    renderPendingRef.current = true;
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = () => {
+      if (cancelled) return;
       bgImageCacheRef.current[bgUrl] = img;
       renderScene(img);
+      renderPendingRef.current = false;
     };
-    img.onerror = () => renderScene(undefined);
+    img.onerror = () => {
+      if (cancelled) return;
+      renderPendingRef.current = false;
+      setSaveNotice("Image de fond indisponible. Réimporte-la avant d’exporter.");
+      renderPendingRef.current = true;
+    };
     img.src = bgUrl;
+    return () => { cancelled = true; };
   }, [tab, format, title, subtitle, badgeText, footerText, bgUrl, bgColor, darkText, scrim, mockupFrame, filter, textLayers, imageLayers, shapeLayers, imageRenderVersion]);
 
   const addTextLayer = () => {
@@ -883,6 +895,7 @@ export default function ImageStudioView({
   };
 
   const handleExportPng = () => {
+    if (renderPendingRef.current) { setSaveNotice("Image en cours de chargement ou indisponible. Réessaie après son chargement."); return; }
     const canvas = canvasRef.current;
     if (!canvas) return;
     const url = canvas.toDataURL("image/png");
@@ -895,6 +908,7 @@ export default function ImageStudioView({
   };
 
   const handleSaveToGallery = () => {
+    if (renderPendingRef.current) { setSaveNotice("Image en cours de chargement ou indisponible."); return; }
     const canvas = canvasRef.current;
     if (!canvas) return;
     const dataUrl = canvas.toDataURL("image/webp", 0.78);
@@ -1284,7 +1298,7 @@ export default function ImageStudioView({
             >
               <div className="relative mx-auto flex min-h-full w-full items-center justify-center">
                 <div className="relative shrink-0" style={{ width: `${zoom}%`, maxWidth: zoom <= 100 ? "100%" : "none" }}>
-                  <canvas ref={canvasRef} aria-label="Plan de travail. Faites glisser les éléments pour les déplacer." onPointerDown={handleCanvasPointerDown} onPointerMove={handleCanvasPointerMove} onPointerUp={handleCanvasPointerUp} onPointerCancel={handleCanvasPointerUp} style={{ display: "block", width: "100%", height: "auto", touchAction: "none", cursor: maskMode ? "crosshair" : "grab" }} className="rounded-xl shadow-[0_18px_55px_rgba(16,24,40,0.18)] bg-white ring-1 ring-black/5" />
+                  <canvas ref={canvasRef} aria-label="Plan de travail. Faites glisser les éléments pour les déplacer." onPointerDown={handleCanvasPointerDown} onPointerMove={handleCanvasPointerMove} onPointerUp={handleCanvasPointerUp} onPointerCancel={handleCanvasPointerUp} style={{ display: "block", width: "100%", height: "auto", touchAction: "none", cursor: maskMode ? "crosshair" : "grab" }} className="shadow-[0_18px_55px_rgba(16,24,40,0.18)] ring-1 ring-black/5" />
                   {showGrid && <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 rounded-xl" style={{ backgroundImage: "linear-gradient(rgba(15,118,110,.30) 1px, transparent 1px), linear-gradient(90deg, rgba(15,118,110,.30) 1px, transparent 1px)", backgroundSize: "24px 24px", mixBlendMode: "multiply" }} />}
                   <canvas ref={maskPreviewCanvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 h-full w-full rounded-xl" />
                 </div>
