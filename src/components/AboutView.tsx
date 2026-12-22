@@ -3,8 +3,8 @@ import { ArrowUpRight, ExternalLink, Sparkles, Workflow, BookOpen, Target } from
 export default function AboutView() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <section className="relative overflow-hidden rounded-3xl bg-[#111827] px-6 py-9 text-white sm:px-10 sm:py-12">
-        <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-[#C69A42]/15 blur-3xl" />
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#064E46] via-[#0F766E] to-[#164E63] px-6 py-9 text-white sm:px-10 sm:py-12">
+        <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-[#FBBF24]/20 blur-3xl" />
         <div className="relative flex flex-col items-start gap-7 sm:flex-row sm:items-center">
           <div className="shrink-0 text-xs font-semibold uppercase tracking-[0.2em] text-[#E5C77D]">By Moubarack GH</div>
           <div className="max-w-2xl">
@@ -17,17 +17,17 @@ export default function AboutView() {
       </section>
 
       <section className="grid gap-4 sm:grid-cols-3">
-        <article className="rounded-2xl border border-[#E4E7EC] bg-white p-5">
+        <article className="rounded-2xl border border-[#BCE8DE] bg-[#F0FDFA] p-5">
           <Workflow className="h-5 w-5 text-[#0F766E]" />
           <h3 className="mt-3 font-semibold text-[#101828]">Un espace organisé</h3>
           <p className="mt-2 text-sm leading-6 text-[#667085]">Importez vos contenus, structurez vos idées et rassemblez vos éléments de production au même endroit.</p>
         </article>
-        <article className="rounded-2xl border border-[#E4E7EC] bg-white p-5">
+        <article className="rounded-2xl border border-[#DDD6FE] bg-[#F5F3FF] p-5">
           <BookOpen className="h-5 w-5 text-[#0F766E]" />
           <h3 className="mt-3 font-semibold text-[#101828]">Des produits numériques</h3>
           <p className="mt-2 text-sm leading-6 text-[#667085]">Préparez ebooks, formations, coaching et contenus de communication sans multiplier les outils.</p>
         </article>
-        <article className="rounded-2xl border border-[#E4E7EC] bg-white p-5">
+        <article className="rounded-2xl border border-[#FDE68A] bg-[#FFFBEB] p-5">
           <Target className="h-5 w-5 text-[#0F766E]" />
           <h3 className="mt-3 font-semibold text-[#101828]">Pensé pour le terrain</h3>
           <p className="mt-2 text-sm leading-6 text-[#667085]">Une expérience en français, adaptée aux créateurs et entrepreneurs d’Afrique francophone.</p>
@@ -51,14 +51,8 @@ export default function AboutView() {
       </section>
 
       <section className="rounded-3xl border border-[#DDE9E7] bg-[#F0FDFA] p-6 sm:p-8">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#0F766E]">Paiements & abonnements</p>
-            <h3 className="mt-2 text-xl font-semibold text-[#101828]">SasPay</h3>
-            <p className="mt-2 text-sm leading-6 text-[#475467]">SasPay propose une couche d’intégration pour connecter les paiements mobile money et cartes aux produits SaaS. Le parcours de paiement hébergé et la réception des notifications signées sont intégrés en environnement sandbox. Les paiements réels resteront verrouillés jusqu’à la livraison automatique et vérifiée des abonnements et crédits.</p>
-          </div>
-          <a href="https://www.saspay.me" target="_blank" rel="noreferrer" className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-[#B8D8D2] bg-white px-4 py-2.5 text-sm font-semibold text-[#0F766E] hover:bg-[#F8FFFD]">Visiter SasPay <ExternalLink className="h-4 w-4" /></a>
-        </div>
+        <h3 className="text-xl font-semibold text-[#101828]">L’assistant IA, à vos côtés</h3>
+        <p className="mt-2 text-sm leading-6 text-[#475467]">Ouvrez l’assistant IA depuis le haut de l’écran pour demander de l’aide, explorer une idée ou vous orienter dans les outils. Vous gardez la main sur vos créations.</p>
       </section>
 
       <footer className="pb-4 text-center text-xs text-[#98A2B3]">Chariows Studio · By Moubarack GH · « Ensemble construisons notre futur. »</footer>
