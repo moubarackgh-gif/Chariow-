@@ -69,6 +69,7 @@ export function quotaWalletToLegacyWallet(wallet: QuotaWalletState): WalletState
     cancelledAt: null,
     subCreditsFrozen: false,
     imageAiEnabled: wallet.balance >= 25,
+    noWatermarkUntil: wallet.noWatermarkUntil,
     aiProvider: "Cloudflare Workers AI",
     text: {
       subscription: 0,
