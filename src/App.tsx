@@ -7,9 +7,10 @@ import type {
   ProductIdea,
   StudioDraftPayload,
   WalletState,
+  QuotaWalletState,
 } from "./types/app";
 import { loadWorkspaceData, loadCloudWorkspaceData, saveCloudWorkspaceData, resetWorkspaceData, saveWorkspaceData, listCloudWorkspaceVersions, loadCloudWorkspaceVersion, type CloudWorkspaceVersion } from "./lib/storage";
-import { fetchWalletState } from "./lib/api";
+import { fetchWalletState, quotaWalletToLegacyWallet } from "./lib/api";
 import { makeId } from "./lib/format";
 import Layout from "./components/Layout";
 import DashboardView from "./components/DashboardView";
@@ -38,6 +39,7 @@ export default function App() {
   const [data, setData] = useState<AppData>(() => loadWorkspaceData());
   const [activeModule, setActiveModule] = useState<ModuleId>("dashboard");
   const [wallet, setWallet] = useState<WalletState | null>(null);
+  const [quotaWallet, setQuotaWallet] = useState<QuotaWalletState | null>(null);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [studioDraft, setStudioDraft] = useState<StudioDraftPayload | null>(null);
   const [studioSection, setStudioSection] = useState<StudioSection>("home");
@@ -166,13 +168,38 @@ export default function App() {
   }, [data, session?.user.id, cloudReadyUserId, networkOnline]);
 
   useEffect(() => {
-    if (!session) return;
+    if (!session) {
+      setWallet(null);
+      setQuotaWallet(null);
+      return;
+    }
+    let active = true;
     fetchWalletState()
-      .then((w) => setWallet(w))
+      .then((quotaState) => {
+        if (!active) return;
+        setQuotaWallet(quotaState);
+        setWallet(quotaWalletToLegacyWallet(quotaState));
+      })
       .catch(() => {
-        // Silent retry on next action if server is restarting
+        // Le portefeuille peut être rechargé depuis l'onglet de facturation.
       });
+    return () => { active = false; };
   }, [session]);
+
+  const handleLegacyWalletUpdate = useCallback((legacyState: WalletState) => {
+    setWallet(legacyState);
+    void fetchWalletState()
+      .then((quotaState) => {
+        setQuotaWallet(quotaState);
+        setWallet(quotaWalletToLegacyWallet(quotaState));
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleQuotaWalletUpdate = useCallback((quotaState: QuotaWalletState) => {
+    setQuotaWallet(quotaState);
+    setWallet(quotaWalletToLegacyWallet(quotaState));
+  }, []);
 
   const contextSummary = useMemo(() => {
     if (activeModule === "image_studio") {
@@ -327,7 +354,7 @@ export default function App() {
           onChangeIdeas={(ideas) => setData((prev) => ({ ...prev, ideas }))}
           onConvertToEbook={handleConvertIdeaToEbook}
           onConvertToCourse={handleConvertIdeaToCourse}
-          onWalletUpdate={setWallet}
+          onWalletUpdate={handleLegacyWalletUpdate}
         />
       )}
 
@@ -336,7 +363,7 @@ export default function App() {
           posts={data.posts}
           defaultChariowUrl={data.profile.chariowStoreUrl}
           onChangePosts={(posts) => setData((prev) => ({ ...prev, posts }))}
-          onWalletUpdate={setWallet}
+          onWalletUpdate={handleLegacyWalletUpdate}
         />
       )}
 
@@ -355,7 +382,7 @@ export default function App() {
           onChangeAssets={(studioAssets) => setData((prev) => ({ ...prev, studioAssets }))}
           onSendToStudio={handleSendToStudio}
           wallet={wallet}
-          onWalletUpdate={setWallet}
+          onWalletUpdate={handleLegacyWalletUpdate}
           onGoToBilling={() => handleNavigate("billing")}
         />
       )}
@@ -367,7 +394,7 @@ export default function App() {
           onAddFinanceEntry={(entry) =>
             setData((prev) => ({ ...prev, financeEntries: [entry, ...prev.financeEntries] }))
           }
-          onWalletUpdate={setWallet}
+          onWalletUpdate={handleLegacyWalletUpdate}
         />
       )}
 
@@ -379,7 +406,7 @@ export default function App() {
           onChangeEnrollments={(enrollments) =>
             setData((prev) => ({ ...prev, enrollments }))
           }
-          onWalletUpdate={setWallet}
+          onWalletUpdate={handleLegacyWalletUpdate}
         />
       )}
 
@@ -389,7 +416,7 @@ export default function App() {
           onChangeEntries={(financeEntries) =>
             setData((prev) => ({ ...prev, financeEntries }))
           }
-          onWalletUpdate={setWallet}
+          onWalletUpdate={handleLegacyWalletUpdate}
         />
       )}
 
@@ -398,8 +425,8 @@ export default function App() {
       {activeModule === "billing" && (
         <BillingView
           data={data}
-          wallet={wallet}
-          onWalletUpdate={setWallet}
+          wallet={quotaWallet}
+          onWalletUpdate={handleQuotaWalletUpdate}
           onChangeProfile={(profile) => setData((prev) => ({ ...prev, profile }))}
           onRestoreData={(restored) => setData(restored)}
           onResetWorkspace={() => setData(resetWorkspaceData())}
@@ -448,7 +475,7 @@ export default function App() {
         activeModule={activeModule}
         contextSummary={contextSummary}
         wallet={wallet}
-        onWalletUpdate={setWallet}
+        onWalletUpdate={handleLegacyWalletUpdate}
         onNavigate={handleNavigate}
       />
     </Layout>
