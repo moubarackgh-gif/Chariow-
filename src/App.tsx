@@ -43,8 +43,8 @@ export default function App() {
   const [studioSection, setStudioSection] = useState<StudioSection>("home");
 
   const handleNavigate = useCallback((module: ModuleId) => {
-    if (module === "ebook_forge") { setStudioSection("ebooks"); setActiveModule("image_studio"); return; }
-    if (module === "course_builder") { setStudioSection("courses"); setActiveModule("image_studio"); return; }
+    if (module === "ebook_forge") { setStudioSection("ebooks"); setActiveModule("ebook_forge"); return; }
+    if (module === "course_builder") { setStudioSection("courses"); setActiveModule("course_builder"); return; }
     if (module === "image_studio") { setStudioSection("visuals"); setActiveModule("image_studio"); return; }
     setActiveModule(module);
   }, []);
@@ -220,7 +220,7 @@ export default function App() {
       ],
     }));
     setStudioSection("ebooks");
-    setActiveModule("image_studio");
+    setActiveModule("ebook_forge");
   }, []);
 
   const handleConvertIdeaToCourse = useCallback((idea: ProductIdea) => {
@@ -255,7 +255,7 @@ export default function App() {
       ],
     }));
     setStudioSection("courses");
-    setActiveModule("image_studio");
+    setActiveModule("course_builder");
   }, []);
 
   const handleSendToStudio = useCallback((draft: StudioDraftPayload) => {
@@ -340,10 +340,10 @@ export default function App() {
         />
       )}
 
-      {activeModule === "image_studio" && (
+      {(activeModule === "image_studio" || activeModule === "ebook_forge" || activeModule === "course_builder") && (
         <StudioWorkspace
-          section={studioSection}
-          onSectionChange={setStudioSection}
+          section={activeModule === "image_studio" ? "visuals" : activeModule === "ebook_forge" ? "ebooks" : "courses"}
+          onSectionChange={(section) => handleNavigate(section === "ebooks" ? "ebook_forge" : section === "courses" ? "course_builder" : "image_studio")}
           ebooks={data.ebooks}
           courses={data.courses}
           assets={data.studioAssets}
