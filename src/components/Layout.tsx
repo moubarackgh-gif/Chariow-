@@ -39,11 +39,11 @@ interface NavItem {
 
 const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
   {
-    title: "Créer",
+    title: "Mon atelier",
     items: [
-      { id: "dashboard", label: "Vue d'ensemble", icon: Home },
-      { id: "product_genius", label: "ProductGenius", icon: Lightbulb },
-      { id: "viral_content", label: "ViralContent", icon: Megaphone },
+      { id: "dashboard", label: "Accueil", icon: Home },
+      { id: "product_genius", label: "Idées de produits", icon: Lightbulb },
+      { id: "viral_content", label: "Publications", icon: Megaphone },
       { id: "image_studio", label: "Studio visuel", icon: ImageIcon },
       { id: "ebook_forge", label: "Construction · Ebooks", icon: BookOpen },
       { id: "course_builder", label: "Construction · Formations", icon: Users },
@@ -52,9 +52,9 @@ const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
   {
     title: "Vendre & suivre",
     items: [
-      { id: "client_loop", label: "ClientLoop", icon: Users },
-      { id: "student_track", label: "StudentTrack", icon: UserCheck },
-      { id: "profit_board", label: "ProfitBoard", icon: LineChart },
+      { id: "client_loop", label: "Mes clients", icon: Users },
+      { id: "student_track", label: "Mes apprenants", icon: UserCheck },
+      { id: "profit_board", label: "Mes finances", icon: LineChart },
       { id: "billing", label: "Abonnement", icon: CreditCard },
       { id: "about", label: "À propos", icon: Info },
     ],
@@ -62,15 +62,15 @@ const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
 ];
 
 const MODULE_TITLES: Record<ModuleId, string> = {
-  dashboard: "Vue d'ensemble",
-  product_genius: "ProductGenius",
-  viral_content: "ViralContent",
+  dashboard: "Accueil",
+  product_genius: "Idées de produits",
+  viral_content: "Publications",
   ebook_forge: "Construction · Ebooks",
   course_builder: "Construction · Formations",
   image_studio: "Studio visuel",
-  client_loop: "ClientLoop",
-  student_track: "StudentTrack",
-  profit_board: "ProfitBoard",
+  client_loop: "Mes clients",
+  student_track: "Mes apprenants",
+  profit_board: "Mes finances",
   billing: "Abonnement & crédits",
   about: "À propos de Chariows Studio",
 };
@@ -103,7 +103,7 @@ export default function Layout({
   };
 
   return (
-    <div className="w-full min-w-0 min-h-screen bg-[#F7F8FA] text-[#101828] flex flex-col lg:flex-row">
+    <div className="w-full min-w-0 min-h-screen bg-[#F4F7F8] text-[#101828] flex flex-col lg:flex-row">
       {/* Desktop Sidebar — unified, 2 calm groups */}
       <aside className="hidden lg:flex lg:flex-col lg:w-[252px] lg:fixed lg:inset-y-0 lg:left-0 bg-white border-r border-[#E4E7EC] z-30">
         <div className="h-16 px-5 flex items-center border-b border-[#E4E7EC]">
@@ -111,7 +111,7 @@ export default function Layout({
             onClick={() => handleNavigate("dashboard")}
             className="text-[16px] font-bold tracking-tight text-[#101828] whitespace-nowrap cursor-pointer flex items-center gap-2"
           >
-            Chariows Studio
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#0F766E] text-white"><ImageIcon className="h-4 w-4" /></span> Chariows Studio
           </button>
         </div>
 
@@ -131,7 +131,7 @@ export default function Layout({
                       onClick={() => handleNavigate(item.id)}
                       className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13.5px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
                         active
-                          ? "bg-[#F0FDFA] text-[#0F766E]"
+                          ? "bg-[#DDF5EF] text-[#0F766E]"
                           : "text-[#475467] hover:bg-[#F7F8FA] hover:text-[#101828]"
                       }`}
                     >
@@ -212,11 +212,11 @@ export default function Layout({
             </button>
             <button
               onClick={onOpenAssistant}
-              aria-label="Ouvrir l’assistant IA"
+              aria-label="Ouvrir l’assistant IA" title="Assistant IA"
               className="h-10 px-2 sm:px-4 rounded-xl bg-[#0F766E] hover:bg-[#0D9488] text-white text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
             >
               <MessageSquareText className="w-4 h-4 shrink-0" />
-              <span className="hidden sm:inline">Assistant IA</span>
+              <span>IA</span><span className="hidden sm:inline"> · Assistant</span>
             </button>
           </div>
         </header>
