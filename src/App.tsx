@@ -318,7 +318,7 @@ export default function App() {
         </div>
       </div>
       {activeModule === "dashboard" && (
-        <DashboardView data={data} wallet={wallet} onNavigate={handleNavigate} />
+        <DashboardView data={data} wallet={wallet} onNavigate={handleNavigate} onOpenAssistant={() => setAssistantOpen(true)} />
       )}
 
       {activeModule === "product_genius" && (
