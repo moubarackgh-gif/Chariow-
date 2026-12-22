@@ -43,10 +43,10 @@ const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
     items: [
       { id: "dashboard", label: "Accueil", icon: Home },
       { id: "product_genius", label: "Idées de produits", icon: Lightbulb },
-      { id: "viral_content", label: "Publications", icon: Megaphone },
-      { id: "image_studio", label: "Studio visuel", icon: ImageIcon },
       { id: "ebook_forge", label: "Construction · Ebooks", icon: BookOpen },
       { id: "course_builder", label: "Construction · Formations", icon: Users },
+      { id: "image_studio", label: "Studio visuel", icon: ImageIcon },
+      { id: "viral_content", label: "Publications", icon: Megaphone },
     ],
   },
   {
@@ -105,7 +105,7 @@ export default function Layout({
   return (
     <div className="w-full min-w-0 min-h-screen bg-[#F4F7F8] text-[#101828] flex flex-col lg:flex-row">
       {/* Desktop Sidebar — unified, 2 calm groups */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-[252px] lg:fixed lg:inset-y-0 lg:left-0 bg-white border-r border-[#E4E7EC] z-30">
+      <aside className="hidden lg:flex lg:flex-col lg:w-[260px] lg:fixed lg:inset-y-0 lg:left-0 bg-white border-r border-[#E4E7EC] z-30">
         <div className="h-16 px-5 flex items-center border-b border-[#E4E7EC]">
           <button
             onClick={() => handleNavigate("dashboard")}
@@ -146,6 +146,7 @@ export default function Layout({
         </nav>
 
         <div className="p-3 border-t border-[#E4E7EC] space-y-2">
+          <button onClick={onOpenAssistant} className="w-full flex items-center gap-2 rounded-xl bg-[#E0F2EF] px-3 py-3 text-left text-sm font-semibold text-[#0F766E] hover:bg-[#C8EAE4]"><MessageSquareText className="h-5 w-5" /> Assistant IA</button>
           {wallet && (
             <button
               onClick={() => handleNavigate("billing")}
@@ -169,7 +170,7 @@ export default function Layout({
       </aside>
 
       {/* Main Column */}
-      <div className="w-full min-w-0 flex-1 lg:pl-[252px] flex flex-col">
+      <div className="w-full min-w-0 flex-1 lg:pl-[260px] flex flex-col">
         <header className="sticky top-0 z-20 h-16 bg-white/95 backdrop-blur-sm border-b border-[#E4E7EC] px-4 lg:px-7 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
@@ -240,7 +241,7 @@ export default function Layout({
           </div>
         )}
 
-        <main className="flex-1 px-3 py-5 sm:px-4 lg:px-7 lg:py-7 pb-28 lg:pb-10 w-full max-w-[1280px] mx-auto min-w-0 [overflow-wrap:anywhere]">
+        <main className="flex-1 px-3 py-5 sm:px-4 lg:px-8 xl:px-10 lg:py-8 pb-28 lg:pb-10 w-full max-w-[1440px] mx-auto min-w-0 [overflow-wrap:anywhere]">
           {children}
         </main>
       </div>
