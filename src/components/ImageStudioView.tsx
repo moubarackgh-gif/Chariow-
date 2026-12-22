@@ -613,7 +613,7 @@ export default function ImageStudioView({
     setShapeLayers((prev) => prev.map((layer) => layer.id === selectedShapeLayerId ? { ...layer, ...patch } : layer));
   };
   const handleCanvasPointerDown = (event: React.PointerEvent<HTMLCanvasElement>) => {
-    if (multiTouchActiveRef.current) return;
+    if (multiTouchActiveRef.current && !maskMode) return;
     const canvas = canvasRef.current; if (!canvas) return;
     if (maskMode) {
       const mask = maskCanvasRef.current; const preview = maskPreviewCanvasRef.current;
@@ -623,8 +623,8 @@ export default function ImageStudioView({
       const y = ((event.clientY - rect.top) / rect.height) * canvas.height;
       const m = mask.getContext("2d"); const p = preview.getContext("2d");
       if (!m || !p) return;
-      m.lineCap = "round"; m.lineJoin = "round"; m.strokeStyle = "#FFFFFF"; m.lineWidth = brushSize; m.beginPath(); m.moveTo(x, y); m.lineTo(x + 0.1, y + 0.1); m.stroke();
-      p.lineCap = "round"; p.lineJoin = "round"; p.strokeStyle = "rgba(239,68,68,.55)"; p.lineWidth = brushSize; p.beginPath(); p.moveTo(x, y); p.lineTo(x + 0.1, y + 0.1); p.stroke();
+      m.lineCap = "round"; m.lineJoin = "round"; m.strokeStyle = "#FFFFFF"; m.lineWidth = brushSize; m.beginPath(); m.moveTo(x, y); m.lineTo(x + 0.1, y + 0.1); m.stroke(); m.beginPath(); m.moveTo(x, y);
+      p.lineCap = "round"; p.lineJoin = "round"; p.strokeStyle = "rgba(239,68,68,.55)"; p.lineWidth = brushSize; p.beginPath(); p.moveTo(x, y); p.lineTo(x + 0.1, y + 0.1); p.stroke(); p.beginPath(); p.moveTo(x, y);
       setIsPainting(true); setMaskHasMarks(true); canvas.setPointerCapture(event.pointerId); return;
     }
     const rect = canvas.getBoundingClientRect();
@@ -658,7 +658,7 @@ export default function ImageStudioView({
     setSelectedLayerId(null); setSelectedImageLayerId(null); setSelectedShapeLayerId(null);
   };
   const handleCanvasPointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
-    if (multiTouchActiveRef.current) return;
+    if (multiTouchActiveRef.current && !maskMode) return;
     if (maskMode && isPainting) {
       const canvas = canvasRef.current; const mask = maskCanvasRef.current; const preview = maskPreviewCanvasRef.current;
       if (!canvas || !mask || !preview) return;
