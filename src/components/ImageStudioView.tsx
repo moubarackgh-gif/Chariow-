@@ -183,7 +183,9 @@ export default function ImageStudioView({
   const [draggingLayerId, setDraggingLayerId] = useState<string | null>(null);
   const [draggingImageLayerId, setDraggingImageLayerId] = useState<string | null>(null);
   const [imageRenderVersion, setImageRenderVersion] = useState(0);
-  const [zoom, setZoom] = useState(100);\n  const [showGrid, setShowGrid] = useState(true);\n  const [snapToGrid, setSnapToGrid] = useState(true);
+  const [zoom, setZoom] = useState(100);
+  const [showGrid, setShowGrid] = useState(true);
+  const [snapToGrid, setSnapToGrid] = useState(true);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [maskMode, setMaskMode] = useState(false);
   const [maskHasMarks, setMaskHasMarks] = useState(false);
@@ -653,13 +655,15 @@ export default function ImageStudioView({
     if (!draggingLayerId && !draggingImageLayerId && !draggingShapeLayerId) return;
     const canvas = canvasRef.current; if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
-    const x = Math.max(0.04, Math.min(0.96, (event.clientX - rect.left) / rect.width));
-    const y = Math.max(0.04, Math.min(0.96, (event.clientY - rect.top) / rect.height));
+    let x = Math.max(0.02, Math.min(0.98, (event.clientX - rect.left) / rect.width));
+    let y = Math.max(0.02, Math.min(0.98, (event.clientY - rect.top) / rect.height));
+    if (snapToGrid) { x = Math.round(x / 0.02) * 0.02; y = Math.round(y / 0.02) * 0.02; if (Math.abs(x - 0.5) < 0.012) x = 0.5; if (Math.abs(y - 0.5) < 0.012) y = 0.5; }
     if (draggingImageLayerId) setImageLayers((prev) => prev.map((layer) => layer.id === draggingImageLayerId ? { ...layer, x, y } : layer));
     else if (draggingShapeLayerId) setShapeLayers((prev) => prev.map((layer) => layer.id === draggingShapeLayerId ? { ...layer, x, y } : layer));
     else setTextLayers((prev) => prev.map((layer) => layer.id === draggingLayerId ? { ...layer, x, y } : layer));
   };
-  const handleCanvasPointerUp = () => { setIsPainting(false); setDraggingLayerId(null); setDraggingImageLayerId(null); setDraggingShapeLayerId(null); };\n  const zoomToFit = () => setZoom(100);
+  const handleCanvasPointerUp = () => { setIsPainting(false); setDraggingLayerId(null); setDraggingImageLayerId(null); setDraggingShapeLayerId(null); };
+  const zoomToFit = () => setZoom(100);
 
   const handleAddImageLayer = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
