@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { ChevronDown, Download, RefreshCw, ShieldAlert, Upload } from "lucide-react";
-import type { AppData, CountryCode, WalletState } from "../types/app";
+import { useMemo, useState, type ChangeEvent } from "react";
+import { Clock3, Coins, Download, Image as ImageIcon, RefreshCw, ShieldCheck, Sparkles, Upload } from "lucide-react";
+import type { AppData, CountryCode, QuotaWalletState } from "../types/app";
 import {
   COUNTRY_LABELS,
   downloadTextFile,
@@ -8,37 +8,27 @@ import {
   formatShortDate,
   formatXof,
 } from "../lib/format";
-import {
-  createSasPayCheckout,
-  runExpirationCheck,
-  simulateCancelSubscription,
-  simulateLateGrace,
-} from "../lib/api";
+import { fetchWalletState } from "../lib/api";
+import { QUOTA_PRICING, quotasForAmount, isQuotaPurchaseAmountValid } from "../lib/quotaPricing";
 
 interface BillingViewProps {
   data: AppData;
-  wallet: WalletState | null;
-  onWalletUpdate: (w: WalletState) => void;
+  wallet: QuotaWalletState | null;
+  onWalletUpdate: (wallet: QuotaWalletState) => void;
   onChangeProfile: (profile: AppData["profile"]) => void;
   onRestoreData: (data: AppData) => void;
   onResetWorkspace: () => void;
 }
 
-const TEXT_PACKS = [
-  { id: "text_50", label: "50 crédits texte", priceXof: 600, note: "Valable 12 mois" },
-  { id: "text_100", label: "100 crédits texte", priceXof: 1000, note: "Valable 12 mois" },
-  { id: "text_300", label: "300 crédits texte", priceXof: 2500, note: "Valable 12 mois" },
-];
+type BillingTab = "offers" | "history" | "account";
 
-const STATUS_LABELS: Record<WalletState["subscriptionStatus"], string> = {
-  active: "Actif",
-  grace_period: "Grâce retard 7 j",
-  cancelled: "Annulé (gelé 30 j)",
-  read_only: "Lecture seule",
-  expired: "Expiré",
+const ACTION_LABELS: Record<string, string> = {
+  text_light: "Texte léger",
+  text_medium: "Texte intermédiaire",
+  text_long: "Réflexion longue",
+  image_generate: "Génération d'image",
+  image_ocr: "Lecture de texte dans une image",
 };
-
-type BillingTab = "plans" | "history" | "account";
 
 export default function BillingView({
   data,
@@ -48,69 +38,29 @@ export default function BillingView({
   onRestoreData,
   onResetWorkspace,
 }: BillingViewProps) {
-  const [activeTab, setActiveTab] = useState<BillingTab>("plans");
+  const [activeTab, setActiveTab] = useState<BillingTab>("offers");
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [amount, setAmount] = useState("500");
   const [confirmReset, setConfirmReset] = useState(false);
-  const [showSimulator, setShowSimulator] = useState(false);
 
-  const startCheckout = async (productCode: string) => {
+  const amountValue = Number(amount);
+  const quotaPreview = quotasForAmount(amountValue);
+  const amountValid = isQuotaPurchaseAmountValid(amountValue);
+  const watermarkActive = Boolean(wallet?.noWatermarkUntil && Date.parse(wallet.noWatermarkUntil) > Date.now());
+  const totalModelCost = useMemo(
+    () => wallet?.usageLogs.reduce((sum, log) => sum + log.costXofEst, 0) || 0,
+    [wallet?.usageLogs]
+  );
+
+  const refreshWallet = async () => {
     setBusy(true);
     setNotice(null);
     try {
-      const checkout = await createSasPayCheckout(productCode);
-      setNotice(checkout.mode === "sandbox" ? "Ouverture du paiement SasPay de test…" : "Ouverture du paiement SasPay…");
-      window.location.assign(checkout.checkoutUrl);
-    } catch (err) {
-      setNotice(err instanceof Error ? err.message : "Impossible de démarrer le paiement.");
-      setBusy(false);
-    }
-  };
-
-  const handleCancel = async () => {
-    setBusy(true);
-    setNotice(null);
-    try {
-      const updated = await simulateCancelSubscription();
-      onWalletUpdate(updated);
-      setNotice("Annulation simulée : crédits inclus gelés dès aujourd'hui et conservés 30 jours.");
-    } catch (err) {
-      setNotice(err instanceof Error ? err.message : "Erreur.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleLateGrace = async (expiredGrace: boolean) => {
-    setBusy(true);
-    setNotice(null);
-    try {
-      const updated = await simulateLateGrace(expiredGrace);
-      onWalletUpdate(updated);
-      setNotice(
-        expiredGrace
-          ? "Simulation J+8 : accès passé en lecture seule (exports maintenus)."
-          : "Simulation retard : 7 jours de grâce accordés (distinct des 30 jours de conservation)."
-      );
-    } catch (err) {
-      setNotice(err instanceof Error ? err.message : "Erreur.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleExpireCheck = async () => {
-    setBusy(true);
-    setNotice(null);
-    try {
-      const res = await runExpirationCheck();
-      onWalletUpdate(res.wallet);
-      setNotice(
-        `Expirations vérifiées : ${res.expiredLots} lot(s), ${res.expiredSubCredits} crédit(s) inclus` +
-          (res.movedToReadOnly ? ", passage lecture seule." : ".")
-      );
-    } catch (err) {
-      setNotice(err instanceof Error ? err.message : "Erreur.");
+      onWalletUpdate(await fetchWalletState());
+      setNotice("Portefeuille actualisé.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Impossible d'actualiser le portefeuille.");
     } finally {
       setBusy(false);
     }
@@ -118,14 +68,14 @@ export default function BillingView({
 
   const handleExportJson = () => {
     downloadTextFile(
-      `atelier-createur-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`,
+      `chariows-studio-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`,
       JSON.stringify(data, null, 2),
       "application/json;charset=utf-8"
     );
   };
 
-  const handleImportJson = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handleImportJson = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
     if (!file) return;
     try {
       const parsed = JSON.parse(await file.text()) as AppData;
@@ -138,314 +88,196 @@ export default function BillingView({
     } catch {
       setNotice("Lecture du fichier JSON impossible.");
     }
-    e.target.value = "";
+    event.target.value = "";
   };
-
-  const totalCostXof = wallet
-    ? wallet.usageLogs.reduce((s, l) => s + l.costXofEst, 0)
-    : 0;
-  const dailyUserPct = wallet ? Math.min(100, Math.round((wallet.dailyTextUsed / Math.max(1, wallet.dailyTextCap)) * 100)) : 0;
-  const dailyGlobalPct = wallet ? Math.min(100, Math.round((wallet.dailyBudgetMicroUsdUsed / Math.max(1, wallet.dailyBudgetMicroUsdCap)) * 100)) : 0;
-  const monthlyGlobalPct = wallet ? Math.min(100, Math.round((wallet.monthlyBudgetMicroUsdUsed / Math.max(1, wallet.monthlyBudgetMicroUsdCap)) * 100)) : 0;
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3 text-[12.5px] leading-6 text-[#92400E]">
-        Mode test SasPay uniquement : aucun paiement réel. Les événements seront enregistrés, mais les abonnements et crédits ne seront pas encore activés automatiquement.
-      </div>
-      {/* Unified Summary Strip */}
-      <section className="bg-white border border-[#E4E7EC] rounded-xl grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#E4E7EC]">
-        <div className="p-5">
-          <p className="text-[12px] text-[#667085]">Crédits texte utilisables</p>
-          <p className="mt-1 text-[24px] font-bold font-mono tabular-nums text-[#101828]">
-            {wallet ? wallet.text.totalUsable : "—"}
-          </p>
-          <p className="mt-0.5 text-[12px] text-[#667085] tabular-nums">
-            {wallet
-              ? `${wallet.text.subscription} abo${wallet.subCreditsFrozen ? " (gelés)" : ""} · ${wallet.text.purchased} achetés`
-              : "Chargement"}
-          </p>
+      <section className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="rounded-xl border border-[#E4E7EC] bg-white p-5">
+          <div className="flex items-center gap-2 text-[#667085] text-[12px]"><Coins className="h-4 w-4" /> Solde de quotas</div>
+          <p className="mt-2 text-[28px] font-bold font-mono tabular-nums text-[#101828]">{wallet ? wallet.balance.toLocaleString("fr-FR") : "—"}</p>
+          <p className="mt-1 text-[12px] text-[#667085]">1 quota = 1 FCFA à l'achat</p>
         </div>
-
-        <div className="p-5">
-          <p className="text-[12px] text-[#667085]">Portefeuille image IA</p>
-          <p className="mt-1 text-[24px] font-bold font-mono tabular-nums text-[#101828]">
-            {wallet?.imageAiEnabled ? wallet.image.total : "Désactivé"}
-          </p>
-          <p className="mt-0.5 text-[12px] text-[#667085]">
-            0 inclus · tarifs à définir après test
-          </p>
+        <div className="rounded-xl border border-[#E4E7EC] bg-white p-5">
+          <div className="flex items-center gap-2 text-[#667085] text-[12px]"><Sparkles className="h-4 w-4" /> IA gratuite restante</div>
+          <p className="mt-2 text-[28px] font-bold font-mono tabular-nums text-[#101828]">{wallet ? wallet.freeTextRemaining : "—"} / {QUOTA_PRICING.freeTextRequestsPer24h}</p>
+          <p className="mt-1 text-[12px] text-[#667085]">Demandes légères sur 24 heures</p>
         </div>
-
-        <div className="p-5">
-          <p className="text-[12px] text-[#667085]">Abonnement actuel</p>
-          <p className="mt-1 text-[20px] font-bold text-[#101828]">
-            {wallet ? `${wallet.planName} · ${STATUS_LABELS[wallet.subscriptionStatus]}` : "—"}
+        <div className="rounded-xl border border-[#E4E7EC] bg-white p-5">
+          <div className="flex items-center gap-2 text-[#667085] text-[12px]"><ShieldCheck className="h-4 w-4" /> Filigrane des exports</div>
+          <p className="mt-2 text-[18px] font-bold text-[#101828]">{watermarkActive ? "Désactivé" : "Activé"}</p>
+          <p className="mt-1 text-[12px] text-[#667085]">
+            {watermarkActive ? `Jusqu'au ${formatShortDate(wallet!.noWatermarkUntil!)}` : "Option sans filigrane : 1 000 FCFA / 30 jours"}
           </p>
-          {wallet && (
-            <p className="mt-0.5 text-[12px] text-[#667085] font-mono tabular-nums">
-              Échéance : {formatShortDate(wallet.currentPeriodEnd)}
-            </p>
-          )}
         </div>
       </section>
 
-      {/* Clean Underline Tabs */}
-      <div className="border-b border-[#E4E7EC] flex items-center gap-6 overflow-x-auto no-scrollbar">
-        {[
-          { id: "plans" as BillingTab, label: "Abonnement & packs" },
-          { id: "history" as BillingTab, label: "Lots & historique" },
-          { id: "account" as BillingTab, label: "Compte & outils" },
-        ].map((tab) => {
-          const active = activeTab === tab.id;
-          return (
+      <div className="flex items-center justify-between gap-3 border-b border-[#E4E7EC]">
+        <div className="flex items-center gap-6 overflow-x-auto no-scrollbar">
+          {[
+            { id: "offers" as BillingTab, label: "Offres & quotas" },
+            { id: "history" as BillingTab, label: "Historique" },
+            { id: "account" as BillingTab, label: "Compte & sauvegarde" },
+          ].map((tab) => (
             <button
               key={tab.id}
+              type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`pb-3 text-[13.5px] font-medium whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
-                active
-                  ? "border-[#0F766E] text-[#0F766E]"
-                  : "border-transparent text-[#667085] hover:text-[#101828]"
-              }`}
+              className={`whitespace-nowrap border-b-2 pb-3 text-[13.5px] font-medium transition-colors ${activeTab === tab.id ? "border-[#0F766E] text-[#0F766E]" : "border-transparent text-[#667085] hover:text-[#101828]"}`}
             >
               {tab.label}
             </button>
-          );
-        })}
+          ))}
+        </div>
+        <button type="button" onClick={refreshWallet} disabled={busy} className="mb-2 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[#D0D5DD] bg-white px-3 text-[12px] font-medium text-[#344054] disabled:opacity-50">
+          <RefreshCw className={`h-3.5 w-3.5 ${busy ? "animate-spin" : ""}`} /> Actualiser
+        </button>
       </div>
 
-      {notice && (
-        <div className="bg-[#F0FDFA] border border-[#99F6E4] rounded-lg px-4 py-3 text-[13px] text-[#0F766E]">
-          {notice}
-        </div>
-      )}
+      {notice && <div className="rounded-lg border border-[#D0D5DD] bg-[#F8FAFC] px-4 py-3 text-[13px] text-[#344054]">{notice}</div>}
 
-      {/* TAB 1: PLANS & PACKS */}
-      {activeTab === "plans" && (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {[
-              {
-                code: "standard" as const,
-                name: "Standard",
-                price: 3000,
-                monthly: 100,
-                cap: 200,
-                formula: "MIN(solde + 100, 200)",
-                storage: "200 Mo",
-              },
-              {
-                code: "premium" as const,
-                name: "Premium",
-                price: 5000,
-                monthly: 250,
-                cap: 500,
-                formula: "MIN(solde + 250, 500)",
-                storage: "1 Go",
-              },
-            ].map((plan) => {
-              const active = wallet?.planCode === plan.code;
-              return (
-                <div
-                  key={plan.code}
-                  className={`bg-white rounded-xl p-6 border ${
-                    active ? "border-[#0F766E]" : "border-[#E4E7EC]"
-                  } flex flex-col justify-between gap-4`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-[17px] font-bold text-[#101828]">{plan.name}</h3>
-                      {active && (
-                        <span className="text-[12px] font-medium text-[#0F766E]">Actuel</span>
-                      )}
-                    </div>
-                    <p className="mt-1.5 text-[24px] font-bold font-mono tabular-nums text-[#101828]">
-                      {formatXof(plan.price)}
-                      <span className="text-[13px] font-sans font-normal text-[#667085]"> / mois</span>
-                    </p>
-                    <ul className="mt-4 space-y-1.5 text-[13px] text-[#475467] tabular-nums">
-                      <li>{plan.monthly} crédits texte / mois · plafond {plan.cap} ({plan.formula})</li>
-                      <li>0 crédit image inclus · stockage cible {plan.storage}</li>
-                    </ul>
-                  </div>
-                  <button
-                    onClick={() => startCheckout(plan.code)}
-                    disabled={busy}
-                    className="h-10 px-4 rounded-lg bg-[#0F766E] hover:bg-[#0D9488] disabled:opacity-45 text-white text-[13px] font-medium inline-flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    <span>Tester avec SasPay</span>
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-
-          <section className="bg-white border border-[#E4E7EC] rounded-xl overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[#E4E7EC] flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-[14px] font-semibold text-[#101828]">
-                Packs de crédits texte (séparés, valables 12 mois)
-              </h3>
-              <span className="text-[12px] text-[#667085]">
-                Packs image IA en attente de benchmark réel
-              </span>
+      {activeTab === "offers" && (
+        <div className="space-y-5">
+          <section className="rounded-xl border border-[#E4E7EC] bg-white p-5 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-[17px] font-semibold text-[#101828]">Offre gratuite — Freemium</h2>
+                <p className="mt-1 text-[13px] text-[#667085]">Créer et travailler manuellement reste gratuit, sans limite d'abonnement.</p>
+              </div>
+              <span className="rounded-full bg-[#ECFDF3] px-3 py-1 text-[11px] font-semibold text-[#027A48]">Gratuit à vie</span>
             </div>
-            <div className="divide-y divide-[#E4E7EC]">
-              {TEXT_PACKS.map((pack) => (
-                <div
-                  key={pack.id}
-                  className="px-5 py-3.5 flex items-center justify-between gap-4"
-                >
-                  <div>
-                    <p className="text-[14px] font-medium text-[#101828]">{pack.label}</p>
-                    <p className="text-[12px] text-[#667085]">{pack.note} · ordre FEFO</p>
-                  </div>
-                  <div className="flex items-center gap-4 shrink-0">
-                    <span className="text-[14px] font-semibold font-mono tabular-nums text-[#101828]">
-                      {formatXof(pack.priceXof)}
-                    </span>
-                    <button
-                      onClick={() => startCheckout(pack.id)}
-                      disabled={busy}
-                      className="h-9 px-3.5 rounded-lg bg-[#101828] hover:bg-[#1D2939] disabled:opacity-45 text-white text-[12.5px] font-medium cursor-pointer"
-                    >
-                      Tester le paiement
-                    </button>
-                  </div>
-                </div>
-              ))}
+            <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="rounded-lg bg-[#F8FAFC] p-4">
+                <h3 className="text-[13px] font-semibold text-[#101828]">Toujours accessibles</h3>
+                <ul className="mt-2 space-y-1.5 text-[12.5px] text-[#475467]">
+                  <li>• Création manuelle de publications et de visuels.</li>
+                  <li>• Modification, mise en page et structuration des contenus.</li>
+                  <li>• Outils manuels du Studio et organisation des projets.</li>
+                  <li>• Export des créations avec le filigrane discret du logo officiel.</li>
+                </ul>
+              </div>
+              <div className="rounded-lg bg-[#F8FAFC] p-4">
+                <h3 className="text-[13px] font-semibold text-[#101828]">Intelligence artificielle limitée</h3>
+                <ul className="mt-2 space-y-1.5 text-[12.5px] text-[#475467]">
+                  <li>• Trois demandes de texte léger sur 24 heures.</li>
+                  <li>• Pas de réflexion intermédiaire ou longue gratuite.</li>
+                  <li>• Pas de génération d'images sans quotas.</li>
+                  <li>• Pas de lecture IA d'image sans quotas.</li>
+                </ul>
+              </div>
             </div>
           </section>
 
-          <p className="text-[12.5px] text-[#667085] leading-relaxed">
-            <strong>Règles d'interruption :</strong> en cas de retard de paiement, l'accès bénéficie de <strong>7 jours de grâce</strong> puis passe en lecture seule (exports maintenus). En cas d'annulation volontaire, les crédits inclus sont <strong>gelés dès le jour 0</strong> et conservés <strong>30 jours</strong> pour réactivation.
-          </p>
-        </div>
-      )}
+          <section className="rounded-xl border border-[#E4E7EC] bg-white p-5 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-[17px] font-semibold text-[#101828]">Quotas IA à la demande</h2>
+                <p className="mt-1 text-[13px] text-[#667085]">L'utilisateur choisit librement le montant à acheter, à partir de 500 FCFA.</p>
+              </div>
+              <span className="rounded-full bg-[#EFF8FF] px-3 py-1 text-[11px] font-semibold text-[#175CD3]">Sans abonnement</span>
+            </div>
 
-      {/* TAB 2: LOTS, BUDGETS & HISTORY */}
-      {activeTab === "history" && wallet && (
-        <div className="space-y-6">
-          <section className="bg-white border border-[#E4E7EC] rounded-xl p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-[14.5px] font-semibold text-[#101828]">Plafonds IA</h3>
-              {wallet.monthlyAlertLevel !== "none" && (
-                <span className="inline-flex items-center gap-1 text-[12px] font-medium text-[#B45309]">
-                  <ShieldAlert className="w-3.5 h-3.5" />
-                  {wallet.monthlyAlertLevel === "cap_100"
-                    ? "Plafond mensuel atteint"
-                    : wallet.monthlyAlertLevel === "warn_80"
-                    ? "Alerte mensuelle (≥ 80 %)"
-                    : "Suivi mensuel (≥ 50 %)"}
-                </span>
-              )}
+            <div className="mt-4 grid grid-cols-1 md:grid-cols-[1fr_1fr] gap-4">
+              <div>
+                <label htmlFor="quota-amount" className="block text-[12px] font-medium text-[#475467]">Montant souhaité (FCFA)</label>
+                <input
+                  id="quota-amount"
+                  type="number"
+                  min={QUOTA_PRICING.minimumPurchaseXof}
+                  step="1"
+                  value={amount}
+                  onChange={(event) => setAmount(event.target.value)}
+                  className="mt-1.5 h-11 w-full rounded-lg border border-[#D0D5DD] bg-white px-3 text-[15px] font-semibold text-[#101828] outline-none focus:border-[#0F766E]"
+                />
+                <p className="mt-1.5 text-[11.5px] text-[#667085]">Minimum : {formatXof(QUOTA_PRICING.minimumPurchaseXof)}. Montant libre, sans pack imposé.</p>
+              </div>
+              <div className="rounded-lg bg-[#F8FAFC] p-4">
+                <p className="text-[12px] text-[#667085]">Tu recevras</p>
+                <p className="mt-1 text-[27px] font-bold font-mono tabular-nums text-[#101828]">{quotaPreview.toLocaleString("fr-FR")} quotas</p>
+                <p className="mt-1 text-[12px] text-[#667085]">Conversion simple : 1 FCFA payé = 1 quota.</p>
+              </div>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-[12.5px]">
-              {[
-                {
-                  label: "Quota jour (compte)",
-                  value: `${wallet.dailyTextUsed} / ${wallet.dailyTextCap}`,
-                  pct: dailyUserPct,
-                },
-                {
-                  label: "Budget jour (global)",
-                  value: `${(wallet.dailyBudgetMicroUsdUsed / 1_000_000).toFixed(4)} / ${(wallet.dailyBudgetMicroUsdCap / 1_000_000).toFixed(2)} $`,
-                  pct: dailyGlobalPct,
-                },
-                {
-                  label: "Budget mois (global)",
-                  value: `${(wallet.monthlyBudgetMicroUsdUsed / 1_000_000).toFixed(4)} / ${(wallet.monthlyBudgetMicroUsdCap / 1_000_000).toFixed(2)} $`,
-                  pct: monthlyGlobalPct,
-                },
-              ].map((bar) => (
-                <div key={bar.label} className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[#475467]">{bar.label}</span>
-                    <span className="font-mono tabular-nums text-[#101828]">{bar.value}</span>
-                  </div>
-                  <div className="h-1.5 w-full rounded-full bg-[#EFF1F5] overflow-hidden">
-                    <div
-                      className={`h-full ${
-                        bar.pct >= 100
-                          ? "bg-[#B91C1C]"
-                          : bar.pct >= 80
-                          ? "bg-[#D97706]"
-                          : "bg-[#0F766E]"
-                      }`}
-                      style={{ width: `${bar.pct}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
+            <button
+              type="button"
+              disabled={!amountValid}
+              className="mt-4 h-10 w-full rounded-lg bg-[#101828] px-4 text-[13px] font-semibold text-white opacity-70 cursor-not-allowed"
+              title="Le paiement SasPay sera activé à l'étape suivante."
+            >
+              Paiement SasPay — prochaine étape
+            </button>
+            {!amountValid && <p className="mt-2 text-[12px] text-[#B42318]">Entre un montant entier d'au moins 500 FCFA.</p>}
+
+            <div className="mt-5 overflow-x-auto">
+              <table className="w-full min-w-[360px] text-[12.5px]">
+                <thead className="text-left text-[#667085]"><tr><th className="py-2 font-medium">Exemple de paiement</th><th className="py-2 text-right font-medium">Quotas crédités</th></tr></thead>
+                <tbody className="divide-y divide-[#EAECF0]">
+                  {[500, 1000, 2500, 5000].map((value) => (
+                    <tr key={value}><td className="py-2.5 text-[#344054]">{formatXof(value)}</td><td className="py-2.5 text-right font-mono font-semibold text-[#101828]">{quotasForAmount(value).toLocaleString("fr-FR")}</td></tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
+            <p className="mt-3 flex items-start gap-2 text-[12px] leading-relaxed text-[#667085]"><Clock3 className="mt-0.5 h-3.5 w-3.5 shrink-0" /> Chaque achat forme un lot indépendant valable 30 jours. Les quotas les plus proches de l'expiration sont utilisés en premier. Aucun renouvellement automatique.</p>
           </section>
 
-          <section className="bg-white border border-[#E4E7EC] rounded-xl overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[#E4E7EC] flex items-center justify-between">
-              <h3 className="text-[14.5px] font-semibold text-[#101828]">Lots achetés (FEFO · 12 mois)</h3>
-              <span className="text-[12px] text-[#667085]">{wallet.lots.length} lot(s)</span>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-[12.5px] min-w-[500px]">
-                <thead className="bg-[#F7F8FA] text-[#475467] text-left">
-                  <tr>
-                    <th className="py-2.5 px-5 font-medium">Lot</th>
-                    <th className="py-2.5 px-3 font-medium text-right">Solde</th>
-                    <th className="py-2.5 px-3 font-medium">Expiration</th>
-                    <th className="py-2.5 px-4 font-medium text-right">Statut</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E4E7EC]">
-                  {wallet.lots.map((lot) => (
-                    <tr key={lot.id}>
-                      <td className="py-2.5 px-5 text-[#101828] font-medium">{lot.label}</td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums">
-                        {lot.remainingAmount} / {lot.initialAmount}
-                      </td>
-                      <td className="py-2.5 px-3 font-mono tabular-nums text-[#475467]">
-                        {formatShortDate(lot.expiresAt)}
-                      </td>
-                      <td className="py-2.5 px-4 text-right text-[#475467]">
-                        {lot.status === "active" ? "Actif" : lot.status === "exhausted" ? "Épuisé" : "Expiré"}
-                      </td>
+          <section className="rounded-xl border border-[#E4E7EC] bg-white p-5 sm:p-6">
+            <h2 className="text-[17px] font-semibold text-[#101828]">Coût des opérations IA</h2>
+            <p className="mt-1 text-[13px] text-[#667085]">La grille de départ est volontairement simple et sera ajustée à partir des coûts réellement mesurés.</p>
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full min-w-[480px] text-[12.5px]">
+                <thead className="bg-[#F8FAFC] text-left text-[#667085]"><tr><th className="px-3 py-2.5 font-medium">Opération</th><th className="px-3 py-2.5 font-medium">Accès</th><th className="px-3 py-2.5 text-right font-medium">Coût</th></tr></thead>
+                <tbody className="divide-y divide-[#EAECF0]">
+                  {QUOTA_PRICING.operations.map((operation) => (
+                    <tr key={operation.id}>
+                      <td className="px-3 py-3"><p className="font-medium text-[#101828]">{operation.label}</p><p className="mt-0.5 text-[11px] text-[#667085]">{operation.description}</p></td>
+                      <td className="px-3 py-3 text-[#475467]">{operation.id === "text_light" ? "3 gratuites / 24 h, puis payant" : "Avec quotas"}</td>
+                      <td className="px-3 py-3 text-right font-mono font-semibold text-[#101828]">{operation.credits} quotas</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
+            <p className="mt-3 text-[11.5px] leading-relaxed text-[#667085]">La reconstruction d'une image importée sera ajoutée après validation de son moteur et mesure de son coût réel. Elle ne sera pas facturée avant d'être réellement disponible.</p>
           </section>
 
-          <section className="bg-white border border-[#E4E7EC] rounded-xl overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[#E4E7EC] flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-[14.5px] font-semibold text-[#101828]">
-                Appels IA ({wallet.usageLogs.length})
-              </h3>
-              <span className="text-[12px] text-[#667085] font-mono tabular-nums">
-                Total est. : {totalCostXof.toFixed(2)} FCFA
-              </span>
+          <section className="rounded-xl border border-[#E4E7EC] bg-white p-5 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <ImageIcon className="mt-0.5 h-5 w-5 text-[#475467]" />
+                <div>
+                  <h2 className="text-[17px] font-semibold text-[#101828]">Option sans filigrane</h2>
+                  <p className="mt-1 text-[13px] text-[#667085]">Retirer le filigrane de toutes les exportations pendant 30 jours.</p>
+                </div>
+              </div>
+              <p className="text-[21px] font-bold font-mono text-[#101828]">{formatXof(QUOTA_PRICING.noWatermarkPriceXof)} <span className="text-[12px] font-normal text-[#667085]">/ 30 jours</span></p>
             </div>
-            {wallet.usageLogs.length === 0 ? (
-              <p className="p-5 text-[13px] text-[#667085]">Aucun appel IA sur cette session.</p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-[12.5px] min-w-[540px]">
-                  <thead className="bg-[#F7F8FA] text-[#475467] text-left">
-                    <tr>
-                      <th className="py-2.5 px-5 font-medium">Date</th>
-                      <th className="py-2.5 px-3 font-medium">Module</th>
-                      <th className="py-2.5 px-3 font-medium text-right">Tokens</th>
-                      <th className="py-2.5 px-3 font-medium text-right">Coût</th>
-                      <th className="py-2.5 px-4 font-medium text-right">Statut</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#E4E7EC]">
-                    {wallet.usageLogs.map((log) => (
-                      <tr key={log.id}>
-                        <td className="py-2.5 px-5 text-[#667085] whitespace-nowrap">{formatDateTime(log.createdAt)}</td>
-                        <td className="py-2.5 px-3 font-medium text-[#101828]">{log.module}</td>
-                        <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#475467]">{log.inputTokens}/{log.outputTokens}</td>
-                        <td className="py-2.5 px-3 text-right font-mono tabular-nums">{log.costXofEst.toFixed(2)} F</td>
-                        <td className="py-2.5 px-4 text-right text-[#475467]">{log.status === "succeeded" ? "Facturé" : "Remboursé"}</td>
+            <p className="mt-3 text-[12px] leading-relaxed text-[#667085]">Cette option est indépendante des quotas IA. Acheter des quotas ne retire pas le filigrane. Le logo officiel fourni est conservé sans recoloration ni retouche du fichier source ; les images importées originales restent intactes.</p>
+            <button type="button" disabled className="mt-4 h-10 w-full rounded-lg border border-[#D0D5DD] bg-[#F8FAFC] px-4 text-[13px] font-semibold text-[#667085] cursor-not-allowed">
+              Activer sans filigrane — paiement SasPay à venir
+            </button>
+          </section>
+        </div>
+      )}
+
+      {activeTab === "history" && (
+        <div className="space-y-5">
+          <section className="rounded-xl border border-[#E4E7EC] bg-white p-5">
+            <div className="flex items-center justify-between gap-3">
+              <div><h2 className="text-[15px] font-semibold text-[#101828]">Lots de quotas</h2><p className="mt-1 text-[12px] text-[#667085]">Chaque achat conserve sa propre échéance.</p></div>
+              <span className="text-[12px] font-medium text-[#667085]">{wallet?.lots.length || 0} lot(s)</span>
+            </div>
+            {!wallet?.lots.length ? <p className="mt-4 text-[13px] text-[#667085]">Aucun achat de quotas pour le moment.</p> : (
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full min-w-[460px] text-[12.5px]">
+                  <thead className="bg-[#F8FAFC] text-left text-[#667085]"><tr><th className="px-3 py-2.5 font-medium">Achat</th><th className="px-3 py-2.5 text-right font-medium">Solde</th><th className="px-3 py-2.5 font-medium">Expiration</th><th className="px-3 py-2.5 text-right font-medium">État</th></tr></thead>
+                  <tbody className="divide-y divide-[#EAECF0]">
+                    {wallet.lots.map((lot) => (
+                      <tr key={lot.id}>
+                        <td className="px-3 py-3"><p className="font-medium text-[#101828]">{formatXof(lot.purchaseAmountXof)}</p><p className="text-[11px] text-[#667085]">{lot.creditsTotal.toLocaleString("fr-FR")} quotas</p></td>
+                        <td className="px-3 py-3 text-right font-mono tabular-nums text-[#101828]">{lot.remainingCredits.toLocaleString("fr-FR")}</td>
+                        <td className="px-3 py-3 text-[#475467]">{formatShortDate(lot.expiresAt)}</td>
+                        <td className="px-3 py-3 text-right text-[#475467]">{lot.status === "active" ? "Actif" : lot.status === "exhausted" ? "Épuisé" : "Expiré"}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -454,167 +286,63 @@ export default function BillingView({
             )}
           </section>
 
-          <section className="bg-white border border-[#E4E7EC] rounded-xl overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[#E4E7EC]">
-              <h3 className="text-[14.5px] font-semibold text-[#101828]">Journal des crédits</h3>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-[12.5px] min-w-[520px]">
-                <thead className="bg-[#F7F8FA] text-[#475467] text-left">
-                  <tr>
-                    <th className="py-2.5 px-5 font-medium">Date</th>
-                    <th className="py-2.5 px-3 font-medium">Poche</th>
-                    <th className="py-2.5 px-3 font-medium">Opération</th>
-                    <th className="py-2.5 px-4 font-medium text-right">Var.</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E4E7EC]">
-                  {wallet.ledger.map((row) => (
-                    <tr key={row.id}>
-                      <td className="py-2.5 px-5 text-[#667085] whitespace-nowrap">{formatDateTime(row.createdAt)}</td>
-                      <td className="py-2.5 px-3 text-[#475467]">{row.bucket === "subscription" ? "Abo" : "Acheté"}</td>
-                      <td className="py-2.5 px-3 text-[#475467]">{row.note}</td>
-                      <td className={`py-2.5 px-4 text-right font-mono tabular-nums font-medium ${row.delta >= 0 ? "text-[#15803D]" : "text-[#B91C1C]"}`}>
-                        {row.delta >= 0 ? "+" : ""}{row.delta}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+          <section className="rounded-xl border border-[#E4E7EC] bg-white p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-[15px] font-semibold text-[#101828]">Historique des opérations IA</h2><p className="mt-1 text-[12px] text-[#667085]">Coût technique estimé, calculé à partir de la consommation du modèle.</p></div><span className="text-[12px] font-mono text-[#667085]">Total : {totalModelCost.toFixed(2)} FCFA</span></div>
+            {!wallet?.usageLogs.length ? <p className="mt-4 text-[13px] text-[#667085]">Aucune opération IA enregistrée.</p> : (
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full min-w-[540px] text-[12px]">
+                  <thead className="bg-[#F8FAFC] text-left text-[#667085]"><tr><th className="px-3 py-2.5 font-medium">Date</th><th className="px-3 py-2.5 font-medium">Opération</th><th className="px-3 py-2.5 text-right font-medium">Quotas</th><th className="px-3 py-2.5 text-right font-medium">Coût modèle</th><th className="px-3 py-2.5 text-right font-medium">État</th></tr></thead>
+                  <tbody className="divide-y divide-[#EAECF0]">
+                    {wallet.usageLogs.map((log) => (
+                      <tr key={log.id}>
+                        <td className="px-3 py-3 whitespace-nowrap text-[#667085]">{formatDateTime(log.createdAt)}</td>
+                        <td className="px-3 py-3 text-[#344054]">{ACTION_LABELS[log.action] || log.action}</td>
+                        <td className="px-3 py-3 text-right font-mono">{log.creditsCharged}</td>
+                        <td className="px-3 py-3 text-right font-mono">{log.costXofEst.toFixed(3)} F</td>
+                        <td className="px-3 py-3 text-right text-[#475467]">{log.status === "succeeded" ? "Réussi" : log.status === "refunded" ? "Remboursé" : "En cours"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          <section className="rounded-xl border border-[#E4E7EC] bg-white p-5">
+            <h2 className="text-[15px] font-semibold text-[#101828]">Journal des mouvements</h2>
+            {!wallet?.ledger.length ? <p className="mt-3 text-[13px] text-[#667085]">Aucun mouvement enregistré.</p> : (
+              <div className="mt-3 space-y-2">
+                {wallet.ledger.map((entry) => (
+                  <div key={entry.id} className="flex items-start justify-between gap-3 border-b border-[#F2F4F7] py-2 last:border-0">
+                    <div className="min-w-0"><p className="text-[12.5px] text-[#344054]">{entry.note || entry.action || entry.movementType}</p><p className="mt-0.5 text-[11px] text-[#98A2B3]">{formatDateTime(entry.createdAt)}</p></div>
+                    <span className={`shrink-0 font-mono text-[12.5px] font-semibold ${entry.delta >= 0 ? "text-[#027A48]" : "text-[#B42318]"}`}>{entry.delta > 0 ? "+" : ""}{entry.delta}</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
         </div>
       )}
 
-      {/* TAB 3: ACCOUNT, BACKUP & COLLAPSIBLE TEST SIMULATOR */}
       {activeTab === "account" && (
         <div className="space-y-5">
-          <div className="bg-white border border-[#E4E7EC] rounded-xl p-5 space-y-4 text-[13px]">
-            <h3 className="text-[15px] font-semibold text-[#101828]">Profil créateur</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <label className="space-y-1">
-                <span className="text-[#475467]">Nom affiché</span>
-                <input
-                  type="text"
-                  value={data.profile.displayName}
-                  onChange={(e) => onChangeProfile({ ...data.profile, displayName: e.target.value })}
-                  className="w-full h-10 px-3 rounded-lg border border-[#D0D5DD]"
-                />
-              </label>
-              <label className="space-y-1">
-                <span className="text-[#475467]">Pays principal</span>
-                <select
-                  value={data.profile.country}
-                  onChange={(e) => onChangeProfile({ ...data.profile, country: e.target.value as CountryCode })}
-                  className="w-full h-10 px-3 rounded-lg border border-[#D0D5DD] bg-white"
-                >
-                  {Object.entries(COUNTRY_LABELS).map(([k, label]) => (
-                    <option key={k} value={k}>{label}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="space-y-1">
-                <span className="text-[#475467]">Boutique Chariow</span>
-                <input
-                  type="url"
-                  value={data.profile.chariowStoreUrl}
-                  onChange={(e) => onChangeProfile({ ...data.profile, chariowStoreUrl: e.target.value })}
-                  className="w-full h-10 px-3 rounded-lg border border-[#D0D5DD]"
-                />
-              </label>
+          <section className="rounded-xl border border-[#E4E7EC] bg-white p-5 text-[13px]">
+            <h2 className="text-[15px] font-semibold text-[#101828]">Profil créateur</h2>
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <label className="space-y-1"><span className="text-[#475467]">Nom affiché</span><input type="text" value={data.profile.displayName} onChange={(event) => onChangeProfile({ ...data.profile, displayName: event.target.value })} className="h-10 w-full rounded-lg border border-[#D0D5DD] px-3" /></label>
+              <label className="space-y-1"><span className="text-[#475467]">Pays principal</span><select value={data.profile.country} onChange={(event) => onChangeProfile({ ...data.profile, country: event.target.value as CountryCode })} className="h-10 w-full rounded-lg border border-[#D0D5DD] bg-white px-3">{Object.entries(COUNTRY_LABELS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+              <label className="space-y-1"><span className="text-[#475467]">Boutique Chariow</span><input type="url" value={data.profile.chariowStoreUrl} onChange={(event) => onChangeProfile({ ...data.profile, chariowStoreUrl: event.target.value })} className="h-10 w-full rounded-lg border border-[#D0D5DD] px-3" /></label>
             </div>
-          </div>
+          </section>
 
-          <div className="bg-white border border-[#E4E7EC] rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-[13px]">
-            <div>
-              <h3 className="text-[15px] font-semibold text-[#101828]">Sauvegarde locale</h3>
-              <p className="text-[#667085] mt-0.5">Exportez ou restaurez toutes vos données en JSON.</p>
-            </div>
+          <section className="flex flex-col gap-4 rounded-xl border border-[#E4E7EC] bg-white p-5 text-[13px] sm:flex-row sm:items-center sm:justify-between">
+            <div><h2 className="text-[15px] font-semibold text-[#101828]">Sauvegarde locale</h2><p className="mt-1 text-[#667085]">Exporter ou restaurer les données de cet espace au format JSON.</p></div>
             <div className="flex flex-wrap gap-2">
-              <button
-                onClick={handleExportJson}
-                className="h-9 px-3.5 rounded-lg bg-[#0F766E] text-white font-medium inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Download className="w-4 h-4" />
-                <span>Exporter</span>
-              </button>
-              <label className="h-9 px-3.5 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] text-[#101828] font-medium inline-flex items-center gap-1.5 cursor-pointer">
-                <Upload className="w-4 h-4" />
-                <span>Restaurer</span>
-                <input type="file" accept="application/json" className="hidden" onChange={handleImportJson} />
-              </label>
-              {!confirmReset ? (
-                <button
-                  onClick={() => setConfirmReset(true)}
-                  className="h-9 px-3.5 rounded-lg border border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C] font-medium cursor-pointer"
-                >
-                  Réinitialiser
-                </button>
-              ) : (
-                <div className="flex items-center gap-1.5">
-                  <button
-                    onClick={() => {
-                      onResetWorkspace();
-                      setConfirmReset(false);
-                      setNotice("Données locales réinitialisées.");
-                    }}
-                    className="h-9 px-3 rounded-lg bg-[#B91C1C] text-white font-medium cursor-pointer"
-                  >
-                    Confirmer
-                  </button>
-                  <button
-                    onClick={() => setConfirmReset(false)}
-                    className="h-9 px-3 rounded-lg border border-[#E4E7EC] bg-white text-[#344054] font-medium cursor-pointer"
-                  >
-                    Annuler
-                  </button>
-                </div>
-              )}
+              <button type="button" onClick={handleExportJson} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0F766E] px-3.5 font-medium text-white"><Download className="h-4 w-4" /> Exporter</button>
+              <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] px-3.5 font-medium text-[#101828]"><Upload className="h-4 w-4" /> Restaurer<input type="file" accept="application/json" className="hidden" onChange={handleImportJson} /></label>
+              {!confirmReset ? <button type="button" onClick={() => setConfirmReset(true)} className="h-9 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3.5 font-medium text-[#B91C1C]">Réinitialiser</button> : <div className="flex items-center gap-1.5"><button type="button" onClick={() => { onResetWorkspace(); setConfirmReset(false); setNotice("Données locales réinitialisées."); }} className="h-9 rounded-lg bg-[#B91C1C] px-3 text-white">Confirmer</button><button type="button" onClick={() => setConfirmReset(false)} className="h-9 rounded-lg border border-[#E4E7EC] px-3 text-[#344054]">Annuler</button></div>}
             </div>
-          </div>
-
-          <div className="bg-white border border-[#E4E7EC] rounded-xl overflow-hidden">
-            <button
-              type="button"
-              onClick={() => setShowSimulator((v) => !v)}
-              className="w-full px-5 py-3.5 flex items-center justify-between text-[14px] font-medium text-[#475467] hover:bg-[#FAFAFB] cursor-pointer"
-            >
-              <span>Outils de test (aperçu local des délais et expirations)</span>
-              <ChevronDown className={`w-4 h-4 transition-transform ${showSimulator ? "rotate-180" : ""}`} />
-            </button>
-            {showSimulator && (
-              <div className="px-5 py-4 border-t border-[#E4E7EC] flex flex-wrap gap-2">
-                <button
-                  onClick={handleCancel}
-                  disabled={busy}
-                  className="h-9 px-3 rounded-lg border border-[#E4E7EC] bg-white hover:bg-[#F7F8FA] text-[12.5px] font-medium text-[#101828] disabled:opacity-45 cursor-pointer"
-                >
-                  Annulation volontaire (gel 30 j)
-                </button>
-                <button
-                  onClick={() => handleLateGrace(false)}
-                  disabled={busy}
-                  className="h-9 px-3 rounded-lg border border-[#E4E7EC] bg-white hover:bg-[#F7F8FA] text-[12.5px] font-medium text-[#101828] disabled:opacity-45 cursor-pointer"
-                >
-                  Impayé (grâce 7 j)
-                </button>
-                <button
-                  onClick={() => handleLateGrace(true)}
-                  disabled={busy}
-                  className="h-9 px-3 rounded-lg border border-[#FECACA] bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[12.5px] font-medium text-[#991B1B] disabled:opacity-45 cursor-pointer"
-                >
-                  J+8 (lecture seule)
-                </button>
-                <button
-                  onClick={handleExpireCheck}
-                  disabled={busy}
-                  className="h-9 px-3 rounded-lg border border-[#E4E7EC] bg-[#F7F8FA] hover:bg-[#EFF1F5] text-[12.5px] font-medium text-[#344054] disabled:opacity-45 cursor-pointer"
-                >
-                  Vérifier expirations
-                </button>
-              </div>
-            )}
-          </div>
+          </section>
         </div>
       )}
     </div>
