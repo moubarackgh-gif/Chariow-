@@ -1264,7 +1264,7 @@ export default function ImageStudioView({
           {/* Espace de création graphique */}
           <div className="order-1 lg:order-2 lg:col-span-9 min-w-0 rounded-2xl border border-[#DDE3EA] bg-[#E9EDF2] shadow-inner overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D7DDE5] bg-white px-3 py-2.5">
-              <div className="text-[12px] font-semibold text-[#344054]">▦ Espace de création <span className="hidden sm:inline text-[10px] font-normal text-[#98A2B3]">· {FORMAT_DIMENSIONS[format].w} × {FORMAT_DIMENSIONS[format].h}</span></div>
+              <div className="text-[12px] font-semibold text-[#344054]">▦ Toile de création <span className="hidden sm:inline text-[10px] font-normal text-[#98A2B3]">· {FORMAT_DIMENSIONS[format].w} × {FORMAT_DIMENSIONS[format].h}</span></div>
               <div className="flex items-center gap-1.5">
                 <button type="button" onClick={() => setZoom(v => Math.max(25, v - 10))} aria-label="Dézoomer" className="h-8 w-8 rounded-lg border bg-white text-lg">−</button>
                 <span className="min-w-[3rem] text-center text-[11px] font-semibold tabular-nums">{zoom}%</span>
@@ -1280,9 +1280,9 @@ export default function ImageStudioView({
               onTouchMove={handleWorkspaceTouchMove}
               onTouchEnd={handleWorkspaceTouchEnd}
               onTouchCancel={handleWorkspaceTouchEnd}
-              style={{ touchAction: "none" }}
+              style={{ touchAction: "none", backgroundColor: "#F4F6F8", backgroundImage: "radial-gradient(#B8C3CE 1px, transparent 1px)", backgroundSize: "20px 20px" }}
             >
-              <div className="relative mx-auto flex min-h-full w-full items-start justify-center">
+              <div className="relative mx-auto flex min-h-full w-full items-center justify-center">
                 <div className="relative shrink-0" style={{ width: `${zoom}%`, maxWidth: zoom <= 100 ? "100%" : "none" }}>
                   <canvas ref={canvasRef} aria-label="Plan de travail. Faites glisser les éléments pour les déplacer." onPointerDown={handleCanvasPointerDown} onPointerMove={handleCanvasPointerMove} onPointerUp={handleCanvasPointerUp} onPointerCancel={handleCanvasPointerUp} style={{ display: "block", width: "100%", height: "auto", touchAction: "none", cursor: maskMode ? "crosshair" : "grab" }} className="rounded-xl shadow-[0_18px_55px_rgba(16,24,40,0.18)] bg-white ring-1 ring-black/5" />
                   {showGrid && <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 rounded-xl" style={{ backgroundImage: "linear-gradient(rgba(15,118,110,.30) 1px, transparent 1px), linear-gradient(90deg, rgba(15,118,110,.30) 1px, transparent 1px)", backgroundSize: "24px 24px", mixBlendMode: "multiply" }} />}
