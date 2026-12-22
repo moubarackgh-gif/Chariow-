@@ -2,7 +2,7 @@ name: Quality checks
 
 on:
   push:
-    branches: [main, "refonte-ux-studio"]
+    branches: [main, "refonte-ux-studio", "freemium-quota-system"]
   pull_request:
     branches: [main]
 
