@@ -861,7 +861,11 @@ export default function ImageStudioView({
   const handleReadImageText = async () => {
     if (!bgUrl || ocrLoading) return;
     setOcrLoading(true); setImageEditError(null);
-    try { setOcrText((await readImageText(await prepareImageForReconstruction())).text); }
+    try {
+      const result = await readImageText(await prepareImageForReconstruction());
+      setOcrText(result.text);
+      if (result.wallet) onWalletUpdate(result.wallet);
+    }
     catch (err) { setImageEditError(err instanceof Error ? err.message : "Lecture du texte impossible."); }
     finally { setOcrLoading(false); }
   };
