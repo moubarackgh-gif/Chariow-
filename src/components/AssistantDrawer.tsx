@@ -21,6 +21,11 @@ interface ChatTurn {
   actionLabel?: string;
 }
 
+// Remove only a leading conversational greeting, not words inside the answer.
+function withoutOpeningGreeting(text: string): string {
+  return text.replace(/^\s*(?:(?:bonjour|bonsoir|salut|coucou|hello|hey)(?:\s+(?:à\s+toi|tout\s+le\s+monde))?)[\s!,.…:;—-]+/iu, "").trimStart();
+}
+
 const SHORTCUTS: Array<{ match: RegExp; reply: string; module: ModuleId; label: string }> = [
   {
     match: /(ebook|pdf|livre)/i,
@@ -115,7 +120,7 @@ export default function AssistantDrawer({
         ...prev,
         {
           role: "assistant",
-          text: result.text,
+          text: withoutOpeningGreeting(result.text) || result.text,
           costLabel: result.mode === "test_gratuit" ? "Test gratuit · 0 crédit" : `${result.creditsCharged} crédit texte · ~${result.costXofEst} FCFA`,
         },
       ]);
