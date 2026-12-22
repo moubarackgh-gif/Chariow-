@@ -60,6 +60,9 @@ export default function StudioWorkspace(props: StudioWorkspaceProps) {
 
   const totalLessons = courses.reduce((sum, course) => sum + course.modules.reduce((n, module) => n + module.lessons.length, 0), 0);
 
+  if (section === "visuals") return <VisualStudioBoundary><ImageStudioView assets={assets} initialDraft={initialDraft} onConsumeDraft={onConsumeDraft} onChangeAssets={onChangeAssets} wallet={wallet} onWalletUpdate={onWalletUpdate} onGoToBilling={onGoToBilling} /></VisualStudioBoundary>;
+  if (section === "ebooks") return <EbookForgeView ebooks={ebooks} authorDefault={profile.displayName} onChangeEbooks={onChangeEbooks} onSendToStudio={onSendToStudio} onWalletUpdate={onWalletUpdate} />;
+  if (section === "courses") return <CourseBuilderView courses={courses} onChangeCourses={onChangeCourses} onWalletUpdate={onWalletUpdate} />;
   return (
     <div className="w-full min-w-0 space-y-5">
       <section className="overflow-hidden rounded-2xl border border-[#DDE7E4] bg-white">
@@ -131,9 +134,9 @@ export default function StudioWorkspace(props: StudioWorkspaceProps) {
         </div>
       </div>}
 
-      {section === "ebooks" && <EbookForgeView ebooks={ebooks} authorDefault={profile.displayName} onChangeEbooks={onChangeEbooks} onSendToStudio={(draft) => { onSendToStudio(draft); onSectionChange("visuals"); }} onWalletUpdate={onWalletUpdate} />}
-      {section === "courses" && <CourseBuilderView courses={courses} onChangeCourses={onChangeCourses} onWalletUpdate={onWalletUpdate} />}
-      {section === "visuals" && <VisualStudioBoundary><ImageStudioView assets={assets} initialDraft={initialDraft} onConsumeDraft={onConsumeDraft} onChangeAssets={onChangeAssets} wallet={wallet} onWalletUpdate={onWalletUpdate} onGoToBilling={onGoToBilling} /></VisualStudioBoundary>}
+      {section === ("ebooks" as StudioSection) && <EbookForgeView ebooks={ebooks} authorDefault={profile.displayName} onChangeEbooks={onChangeEbooks} onSendToStudio={(draft) => { onSendToStudio(draft); onSectionChange("visuals"); }} onWalletUpdate={onWalletUpdate} />}
+      {section === ("courses" as StudioSection) && <CourseBuilderView courses={courses} onChangeCourses={onChangeCourses} onWalletUpdate={onWalletUpdate} />}
+      {section === ("visuals" as StudioSection) && <VisualStudioBoundary><ImageStudioView assets={assets} initialDraft={initialDraft} onConsumeDraft={onConsumeDraft} onChangeAssets={onChangeAssets} wallet={wallet} onWalletUpdate={onWalletUpdate} onGoToBilling={onGoToBilling} /></VisualStudioBoundary>}
     </div>
   );
 }
