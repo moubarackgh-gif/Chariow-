@@ -1386,6 +1386,11 @@ export default function ImageStudioView({
                 <span>Générer</span>
               </button>
             </div>
+            {!wallet?.imageAiEnabled && (
+              <button type="button" onClick={onGoToBilling} className="w-full rounded-lg border border-[#D0D5DD] bg-[#F8FAFC] px-3 py-2 text-[12px] font-medium text-[#344054]">
+                Consulter les quotas IA
+              </button>
+            )}
 
             {aiError && (
               <div className="rounded-lg bg-[#FEF2F2] border border-[#FECACA] p-3 text-[12.5px] text-[#B91C1C]">
