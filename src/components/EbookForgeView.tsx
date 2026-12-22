@@ -102,6 +102,7 @@ export default function EbookForgeView({
 
   const handleAiOutline = async () => {
     if (!currentBook || loadingAi) return;
+    if (currentBook.chapters.some((chapter) => chapter.body.trim()) && !window.confirm("Remplacer tous les chapitres et leur contenu par un nouveau plan IA ? Cette action effacera le contenu actuel.")) return;
     setLoadingAi(true);
     setAiError(null);
     try {
@@ -193,6 +194,11 @@ export default function EbookForgeView({
 
   return (
     <div className="space-y-6">
+      <header className="rounded-2xl border border-sky-100 bg-gradient-to-r from-sky-50 to-white p-4 sm:p-6">
+        <p className="text-xs font-semibold uppercase tracking-wide text-sky-700">Construction · Ebooks</p>
+        <h2 className="mt-1 text-xl font-bold text-[#101828] sm:text-2xl">Votre atelier d’écriture</h2>
+        <p className="mt-2 text-sm text-[#475467]">Créez un livre ou importez votre contenu, organisez les chapitres puis exportez votre PDF.</p>
+      </header>
       <ContentImportPanel mode="ebook" onImport={({ chapters }, strategy) => {
         if (!currentBook) {
           const book: EbookProject = { id: makeId("eb"), title: "Mon ebook importé", subtitle: "", author: authorDefault, theme: "emerald", priceXof: 3000, chariowUrl: "", backCover: "", chapters, updatedAt: new Date().toISOString().slice(0, 10) };
@@ -204,7 +210,7 @@ export default function EbookForgeView({
       }} />
       {/* Top Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <div className="flex min-w-0 max-w-full items-center gap-2 overflow-x-auto no-scrollbar">
           {ebooks.map((book) => (
             <button
               key={book.id}
@@ -258,13 +264,14 @@ export default function EbookForgeView({
       </div>
 
       {!currentBook ? (
-        <div className="bg-white border border-[#E4E7EC] rounded-xl p-10 text-center text-[14px] text-[#667085]">
-          Créez votre premier livre numérique pour commencer.
+        <div className="bg-white border border-[#E4E7EC] rounded-xl p-6 sm:p-10 text-center text-[14px] text-[#667085]">
+          <p>Créez votre premier livre numérique pour commencer.</p>
+          <button onClick={handleCreateBook} className="mt-4 rounded-xl bg-[#0F766E] px-5 py-3 font-semibold text-white">Créer mon premier ebook</button>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Book Meta & Chapters Sidebar */}
-          <aside className="lg:col-span-4 space-y-4">
+          <aside className="lg:col-span-4 space-y-4 lg:sticky lg:top-20">
             <div className="bg-white border border-[#E4E7EC] rounded-xl p-5 space-y-3 text-[13px]">
               <h2 className="text-[15px] font-semibold text-[#101828]">Fiche du livre</h2>
               <label className="block space-y-1">
@@ -391,7 +398,7 @@ export default function EbookForgeView({
           </aside>
 
           {/* Active Chapter Editor */}
-          <section className="lg:col-span-8 bg-white border border-[#E4E7EC] rounded-xl p-6 space-y-4">
+          <section className="lg:col-span-8 min-w-0 bg-white border border-[#E4E7EC] rounded-xl p-4 sm:p-6 lg:p-8 space-y-4">
             {aiError && (
               <p className="text-[13px] text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] rounded-lg p-3">
                 {aiError}
