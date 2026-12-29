@@ -326,6 +326,19 @@ export default function App() {
   );
   if (cloudReadyUserId !== session.user.id) return <div className="min-h-screen bg-[#F7F8FA] grid place-items-center text-sm text-[#667085]">Chargement sécurisé de votre espace…</div>;
 
+  if (assistantOpen) return (
+    <AssistantDrawer
+      open
+      onClose={() => setAssistantOpen(false)}
+      activeModule={activeModule}
+      contextSummary={contextSummary}
+      workspaceContext={workspaceContext}
+      wallet={wallet}
+      onWalletUpdate={handleLegacyWalletUpdate}
+      onNavigate={handleNavigate}
+    />
+  );
+
   return (
     <Layout
       userEmail={session.user.email ?? ""}
@@ -488,16 +501,6 @@ export default function App() {
           </div>
         </div>
       )}
-      <AssistantDrawer
-        open={assistantOpen}
-        onClose={() => setAssistantOpen(false)}
-        activeModule={activeModule}
-        contextSummary={contextSummary}
-        workspaceContext={workspaceContext}
-        wallet={wallet}
-        onWalletUpdate={handleLegacyWalletUpdate}
-        onNavigate={handleNavigate}
-      />
     </Layout>
   );
 }
