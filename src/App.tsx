@@ -229,6 +229,21 @@ export default function App() {
     return `Créateur basé dans la zone ${data.profile.country}, boutique Chariow : ${data.profile.chariowStoreUrl || "non renseignée"}.`;
   }, [activeModule, data, studioSection]);
 
+  const workspaceContext = useMemo(() => {
+    const income = data.financeEntries.filter((entry) => entry.entryType === "income").reduce((sum, entry) => sum + entry.amountXof, 0);
+    const expenses = data.financeEntries.filter((entry) => entry.entryType === "expense").reduce((sum, entry) => sum + entry.amountXof, 0);
+    const fees = data.financeEntries.reduce((sum, entry) => sum + entry.feesXof, 0);
+    return JSON.stringify({
+      profil: { nom: data.profile.displayName, pays: data.profile.country, boutique: data.profile.chariowStoreUrl },
+      idees: data.ideas.slice(0, 12).map(({ title, niche, format, priceXof, status, angle, notes }) => ({ title, niche, format, priceXof, status, angle, notes })),
+      publications: data.posts.slice(0, 10).map(({ channel, title, body, status }) => ({ channel, title, body: body.slice(0, 500), status })),
+      ebooks: data.ebooks.slice(0, 8).map(({ title, subtitle, priceXof, chapters }) => ({ title, subtitle, priceXof, chapitres: chapters.map((chapter) => chapter.title) })),
+      formations: data.courses.slice(0, 8).map(({ title, audience, priceXof, modules }) => ({ title, audience, priceXof, modules: modules.map((module) => ({ titre: module.title, lecons: module.lessons.map((lesson) => lesson.title) })) })),
+      visuels: data.studioAssets.slice(0, 8).map(({ title, format, source }) => ({ title, format, source })),
+      activite: { nombreClients: data.contacts.length, nombreApprenants: data.enrollments.length, chiffreAffairesXof: income, depensesXof: expenses, fraisXof: fees, beneficeNetXof: income - expenses - fees },
+    });
+  }, [data]);
+
   const handleConvertIdeaToEbook = useCallback((idea: ProductIdea) => {
     const chId = makeId("ch");
     setData((prev) => ({
@@ -478,6 +493,7 @@ export default function App() {
         onClose={() => setAssistantOpen(false)}
         activeModule={activeModule}
         contextSummary={contextSummary}
+        workspaceContext={workspaceContext}
         wallet={wallet}
         onWalletUpdate={handleLegacyWalletUpdate}
         onNavigate={handleNavigate}
