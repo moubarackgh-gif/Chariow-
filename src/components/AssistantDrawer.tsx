@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, Copy, Loader2, Send, X } from "lucide-react";
+import { ArrowLeft, Check, Copy, Loader2, Send } from "lucide-react";
 import type { ModuleId, WalletState } from "../types/app";
 import { generateAiText } from "../lib/api";
 
@@ -8,6 +8,7 @@ interface AssistantDrawerProps {
   onClose: () => void;
   activeModule: ModuleId;
   contextSummary: string;
+  workspaceContext: string;
   wallet: WalletState | null;
   onWalletUpdate: (w: WalletState) => void;
   onNavigate: (m: ModuleId) => void;
@@ -52,6 +53,7 @@ export default function AssistantDrawer({
   onClose,
   activeModule,
   contextSummary,
+  workspaceContext,
   wallet,
   onWalletUpdate,
   onNavigate,
@@ -112,8 +114,8 @@ export default function AssistantDrawer({
         module: "assistant",
         action: `copilot_${activeModule}`,
         prompt: clean,
-        context: `${contextSummary}\nConsigne de conversation : une salutation a déjà été affichée au début. Ne salue plus, ne commence pas par bonjour, bonsoir, salut ou coucou. Réponds directement à la demande, même si le message précédent était une salutation.\nÉchanges précédents de cette session (contexte uniquement) :\n${turns.slice(1).slice(-12).map((t) => `${t.role === "user" ? "Utilisateur" : "Assistant"} : ${t.text.slice(0, 1200)}`).join("\n")}`,
-        weight: "light",
+        context: `${contextSummary}\nDonnées de l’espace utilisateur (source Supabase synchronisée) :\n${workspaceContext}\nConsigne de conversation : une salutation a déjà été affichée au début. Ne salue plus, ne commence pas par bonjour, bonsoir, salut ou coucou. Réponds directement à la demande, même si le message précédent était une salutation.\nÉchanges précédents de cette session (contexte uniquement) :\n${turns.slice(1).slice(-12).map((t) => `${t.role === "user" ? "Utilisateur" : "Assistant"} : ${t.text.slice(0, 1200)}`).join("\n")}`,
+        weight: wallet && wallet.text.totalUsable > 0 ? "medium" : "light",
       });
       if (result.wallet) onWalletUpdate(result.wallet);
       setTurns((prev) => [
@@ -141,16 +143,11 @@ export default function AssistantDrawer({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      <button
-        aria-label="Fermer l'assistant"
-        className="fixed inset-0 bg-black/35 backdrop-blur-[1px]"
-        onClick={onClose}
-      />
-      <aside className="relative w-full max-w-[440px] lg:max-w-[500px] bg-white h-full border-l border-[#E4E7EC] flex flex-col shadow-xl">
-        <div className="h-14 px-5 border-b border-[#E4E7EC] flex items-center justify-between">
+    <div className="fixed inset-0 z-[100] h-[100dvh] w-full bg-white flex flex-col">
+      <aside className="relative w-full h-full bg-white flex flex-col">
+        <div className="min-h-16 px-4 sm:px-6 border-b border-[#E4E7EC] flex items-center justify-between">
           <div>
-            <h2 className="text-[15px] font-semibold text-[#101828]">Assistant IA central</h2>
+            <div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-[#E0F2EF] text-[#0F766E]">✦</span><div><h2 className="text-[15px] font-semibold text-[#101828]">Assistant IA central</h2><p className="text-[11px] text-[#667085]">Votre espace de conversation</p></div></div>
             <p className="text-[11.5px] text-[#667085] tabular-nums">
               Solde de quotas : {wallet ? wallet.text.totalUsable : "—"} · {wallet ? Math.max(0, wallet.dailyTextCap - wallet.dailyTextUsed) : 3} demandes légères gratuites restantes / 24 h
             </p>
@@ -160,11 +157,11 @@ export default function AssistantDrawer({
             aria-label="Fermer"
             className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center text-[#475467] hover:text-[#101828] cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <ArrowLeft className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        <div className="flex-1 min-h-0 overflow-y-auto px-4 py-5 sm:px-6 space-y-4">
           {turns.map((turn, idx) => (
             <div
               key={idx}
@@ -222,7 +219,7 @@ export default function AssistantDrawer({
           )}
         </div>
 
-        <form onSubmit={handleSend} className="p-4 border-t border-[#E4E7EC] bg-white">
+        <form onSubmit={handleSend} className="shrink-0 p-3 sm:p-4 border-t border-[#E4E7EC] bg-white pb-[max(12px,env(safe-area-inset-bottom))]">
           <div className="flex flex-wrap gap-1.5 mb-2.5">
             {[
               ...suggestions,
@@ -237,19 +234,20 @@ export default function AssistantDrawer({
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-2">
-            <input
-              type="text"
+          <div className="flex items-end gap-2">
+            <textarea
+              rows={2}
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
-              placeholder="Décrivez votre besoin..."
-              className="flex-1 h-11 px-3.5 rounded-lg border border-[#D0D5DD] text-[14px] focus:border-[#0F766E] focus:ring-1 focus:ring-[#0F766E]"
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void handleSend(); } }}
+              placeholder="Écrivez votre demande… (Entrée pour envoyer)"
+              className="flex-1 min-h-12 max-h-32 resize-y px-3.5 py-3 rounded-xl border border-[#D0D5DD] text-[14px] focus:border-[#0F766E] focus:ring-1 focus:ring-[#0F766E]"
             />
             <button
               type="submit"
               disabled={loading || !prompt.trim()}
               aria-label="Envoyer"
-              className="h-11 w-11 rounded-lg bg-[#0F766E] hover:bg-[#0D9488] disabled:opacity-45 text-white flex items-center justify-center shrink-0 cursor-pointer"
+              className="h-12 w-12 rounded-xl bg-[#0F766E] hover:bg-[#0D9488] disabled:opacity-45 text-white flex items-center justify-center shrink-0 cursor-pointer"
             >
               <Send className="w-4 h-4" />
             </button>
